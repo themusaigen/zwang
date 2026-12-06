@@ -1,0 +1,33 @@
+import std::c::stdlib::{malloc, realloc, free};
+
+struct bytebuffer {
+  items     : *mut u8 = null;
+  size      : usize   = 0;
+  capacity  : usize   = 0;
+};
+
+fn constructor(self: &mut bytebuffer, args: [u8]) {
+  self.items = malloc(args.size);
+  self.size = args.size;
+  self.capacity = self.size;
+}
+
+fn destructor(self: &mut bytebuffer) {
+  if self.items != null {
+    free(self.items);
+  }
+}
+
+fn append(self: &mut bytebuffer, byte: u8) {
+  if self.size + 1 >= self.capacity {
+    self.capacity *= 2;
+    self.items = realloc(self.items, self.capacity);
+  }
+
+  self.items[self.size++] = byte;
+}
+
+export *;
+// ^^^ `malloc`, `realloc` or `free` will not be leaked to the outside.
+// use `export import ...` to re-export your imports.
+// or `export malloc, realloc, free;`.

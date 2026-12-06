@@ -1,0 +1,10 @@
+BasedOnStyle: LLVM
+IndentWidth: 2
+LineEnding: LF
+PointerAlignment: Left
+ReferenceAlignment: Left
+BreakTemplateDeclarations: Yes
+IndentPPDirectives: BeforeHash
+BinPackParameters: OnePerLine
+BinPackArguments: false
+BreakConstructorInitializers: BeforeComma

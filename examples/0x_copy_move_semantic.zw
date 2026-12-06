@@ -1,0 +1,40 @@
+import std::io;
+import std::string;
+
+struct UserTrivial {
+  id : i64 = 0;
+};
+
+struct UserNonTrivial {
+  id    : i64         = 0;
+  name  : std::string = {};
+}
+
+fn process(user: UserTrivial) {
+  // `user` in this scope is a copy (or move if it's rvalue) of the original `user`.
+  std::io::println("UserTrivial");
+}
+
+// fn process(user: UserNonTrivial) {}
+/*
+  ^^^ error: unspecified parameter passing mode
+  `UserNonTrivial` is not trivial type.
+
+  use one of:
+    `&UserNonTrivial`, accepts: lvalue, rvalue.
+    `&mut UserNonTrivial`, accepts: lvalue.
+    `copy UserNonTrivial`, accepts: lvalue (copy), rvalue (implicit move).
+    `move UserNonTrivial`, accepts: lvalue, rvalue.
+ */
+
+fn process(user: &UserNonTrivial) {
+  std::io::println("UserNonTrivial");
+}
+
+fn main() {
+  process(UserTrivial {}); // stdout: UserTrivial
+  process(UserNonTrivial {}); // stdout: UserNonTrivial
+}
+
+
+

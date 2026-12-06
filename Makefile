@@ -1,0 +1,162 @@
+# Apache License
+# Version 2.0, January 2004
+#
+# Copyright (c) 2026 themusaigen
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+#########################
+# Tools
+#########################
+
+ifeq ($(OS),Windows_NT)
+	SHELL := cmd.exe
+	.SHELLFLAGS := /C
+	MKDIR = if not exist "$(1)" mkdir "$(1)"
+	RD = rd /s /q "$(1)"
+else
+	SHELL := /bin/sh
+	.SHELLFLAGS := -c
+	MKDIR = mkdir -p "$(1)"
+	RD = rm -rf "$(1)"
+endif
+
+# Wtf hack that don't triggers trim trailing whitespace
+
+empty :=
+space := $(empty) $(empty)
+
+#########################
+# Project configuration
+#########################
+
+CXX = clang++
+
+ifeq ($(OS),Windows_NT)
+	TOOLCHAIN = msvc
+	EXEC_EXT = .exe
+else
+	TOOLCHAIN = llvm
+	EXEC_EXT =
+endif
+
+ifeq ($(TOOLCHAIN),msvc)
+	AR = llvm-lib
+	ARFLAGS = /OUT:
+	LIB_EXT = lib
+else ifeq ($(TOOLCHAIN),llvm)
+	AR = llvm-ar
+	ARFLAGS = rcs
+	LIB_EXT = a
+	ARFLAGS +=$(space)
+else
+	$(error, Invalid toolchain: $(TOOLCHAIN))
+endif
+
+BUILD_TESTS ?= ON
+BUILD_TYPE ?= Debug
+BUILD_WD ?= build
+BUILD_DIR = $(BUILD_WD)/$(BUILD_TYPE)
+BIN_DIR ?= bin
+
+INCLUDE_DIRS = src/libzwang
+SRC_DIRS = src/libzwang/source
+
+SRC = $(foreach directory,$(SRC_DIRS),$(wildcard $(directory)/*.cxx))
+OBJ = $(patsubst %.cxx,$(BUILD_DIR)/%.o,$(SRC))
+
+TEST_SRC = $(wildcard tests/*.cxx)
+TEST_OBJ = $(patsubst %.cxx,$(BUILD_DIR)/%.o,$(TEST_SRC))
+
+#########################
+# Flags
+#########################
+
+CPPFLAGS = $(addprefix -I,$(INCLUDE_DIRS))
+CXXFLAGS = -std=c++23 -Wall -Wextra
+
+ifeq ($(BUILD_TYPE),Debug)
+	CXXFLAGS += -O0 -g
+else ifeq ($(BUILD_TYPE),Release)
+	CXXFLAGS += -O2 -DNDEBUG
+else
+	$(error, Invalid build type: $(BUILD_TYPE), use 'Debug' or 'Release')
+endif
+
+FLAGS = $(CPPFLAGS) $(CXXFLAGS)
+
+#########################
+# Targets
+#########################
+
+LIBZWANG = $(BUILD_DIR)/libzwang.$(LIB_EXT)
+ZWANGC = $(BIN_DIR)/zwangc$(EXEC_EXT)
+TESTS = $(BUILD_DIR)/tests$(EXEC_EXT)
+
+all: build
+
+build: $(LIBZWANG) $(ZWANGC) $(if $(filter ON,$(BUILD_TESTS)), test)
+
+$(LIBZWANG): $(OBJ)
+	@$(call MKDIR,$(dir $@))
+	$(AR) $(ARFLAGS)$@ $^
+
+$(ZWANGC): $(BUILD_DIR)/src/zwangc/main.o $(LIBZWANG)
+	@$(call MKDIR,$(dir $@))
+	$(CXX) $< -L$(BUILD_DIR) -llibzwang -o $@
+
+$(BUILD_DIR)/src/zwangc/main.o: src/zwangc/main.cxx
+	@$(call MKDIR,$(dir $@))
+	$(CXX) $(FLAGS) -c $< -o $@
+
+ifeq ($(BUILD_TESTS),ON)
+test: $(TESTS)
+	@$(TESTS)
+
+$(TESTS): $(TEST_OBJ) $(LIBZWANG)
+	@$(call MKDIR,$(dir $@))
+	$(CXX) -L$(BUILD_DIR) -llibzwang $^ -o $@
+endif
+
+#########################
+# Compilation rules
+#########################
+
+define COMPILE_RULE
+$(BUILD_DIR)/$(1)/%.o: $(1)/%.cxx
+	@$(call MKDIR,$$(dir $$@))
+	$(CXX) $(FLAGS) -MMD -MP -c $$< -o $$@
+endef
+
+$(foreach directory,$(SRC_DIRS),$(eval $(call COMPILE_RULE,$(directory))))
+
+$(BUILD_DIR)/tests/%.o: tests/%.cxx
+	@$(call MKDIR,$(dir $@))
+	$(CXX) $(FLAGS) -Ithird-party/doctest -MMD -MP -c $< -o $@
+
+#########################
+# Dependencies
+#########################
+
+DEP_FILES := $(OBJ:.o=.d)
+-include $(DEP_FILES)
+
+#########################
+# Utilities
+#########################
+
+clean:
+	$(call RD,$(BUILD_WD))
+	$(call RD,$(BIN_DIR))
+
+.PHONY: clean
