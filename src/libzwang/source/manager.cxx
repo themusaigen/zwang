@@ -19,6 +19,8 @@
 
 #include <source/manager.hh>
 
+#include <util/utf8.hh>
+
 #include <algorithm>
 #include <cstring>
 #include <utility>
@@ -44,17 +46,6 @@ void build_line_starts(vector<u32>& line_starts, string_view content) {
     line_starts.push_back(static_cast<u32>((ptr - data) + 1));
     it = ptr + 1;
   }
-}
-
-[[nodiscard]]
-auto count_utf8_cp(string_view str) -> u32 {
-  u32 count{0};
-  for (u8 ch : str) {
-    if ((ch & 0xC0) != 0x80) {
-      ++count;
-    }
-  }
-  return count;
 }
 } // namespace
 
@@ -87,7 +78,7 @@ auto source_manager::lookup(u32 id, u32 offset) const -> source_location {
   u32 line = static_cast<u32>(std::distance(lines.begin(), it)) - 1;
   u32 start = lines[line];
   return {.line = line + 1,
-          .column = count_utf8_cp(text.substr(start, offset - start)) + 1};
+          .column = utf8::count(text.substr(start, offset - start)) + 1};
 }
 
 [[nodiscard]]

@@ -70,7 +70,8 @@ BUILD_DIR = $(BUILD_WD)/$(BUILD_TYPE)
 BIN_DIR ?= bin
 
 INCLUDE_DIRS = src/libzwang
-SRC_DIRS = src/libzwang/source
+SRC_DIRS = src/libzwang/source \
+		   src/libzwang/util
 
 SRC = $(foreach directory,$(SRC_DIRS),$(wildcard $(directory)/*.cxx))
 OBJ = $(patsubst %.cxx,$(BUILD_DIR)/%.o,$(SRC))
