@@ -19,17 +19,92 @@
 
 #include <source/manager.hh>
 
+#include <algorithm>
+#include <cstring>
 #include <utility>
 
 using namespace zwang;
 
+namespace {
+void build_line_starts(vector<u32>& line_starts, string_view content) {
+  line_starts.clear();
+  line_starts.reserve(content.size() / 32 + 1);
+  line_starts.push_back(0);
+
+  const char* data = content.data();
+  const char* it = data;
+  const char* end = data + content.size();
+  while (it < end) {
+    const void* pc = std::memchr(it, '\n', static_cast<usz>(end - it));
+    if (pc == nullptr) {
+      break;
+    }
+
+    const char* ptr = static_cast<const char*>(pc);
+    line_starts.push_back(static_cast<u32>((ptr - data) + 1));
+    it = ptr + 1;
+  }
+}
+
+[[nodiscard]]
+auto count_utf8_cp(string_view str) -> u32 {
+  u32 count{0};
+  for (u8 ch : str) {
+    if ((ch & 0xC0) != 0x80) {
+      ++count;
+    }
+  }
+  return count;
+}
+} // namespace
+
 [[nodiscard]]
 auto source_manager::load(string filename, string content) -> u32 {
-  m_files.emplace_back(m_files.size(), std::move(filename), std::move(content));
-  return m_files.size() - 1;
+  file new_file = {.id = static_cast<u32>(m_files.size()),
+                   .name = std::move(filename),
+                   .content = std::move(content)};
+  build_line_starts(new_file.line_starts, new_file.content);
+
+  m_files.push_back(std::move(new_file));
+  return new_file.id;
 }
 
 [[nodiscard]]
 auto source_manager::load(string content) -> u32 {
   return load("@zwang", std::move(content));
+}
+
+[[nodiscard]]
+auto source_manager::lookup(u32 id, u32 offset) const -> source_location {
+  string_view text = content(id);
+  if (offset > text.size()) {
+    offset = text.size();
+  }
+
+  const vector<u32>& lines = line_starts(id);
+  auto it = std::ranges::upper_bound(lines, offset);
+
+  u32 line = static_cast<u32>(std::distance(lines.begin(), it)) - 1;
+  u32 start = lines[line];
+  return {.line = line + 1,
+          .column = count_utf8_cp(text.substr(start, offset - start)) + 1};
+}
+
+[[nodiscard]]
+auto source_manager::line(u32 id, u32 line_no) const -> string_view {
+  const vector<u32>& lines = line_starts(id);
+
+  string_view text = content(id);
+  if (line_no == 0 || line_no > lines.size()) {
+    return {};
+  }
+
+  u32 start = lines[line_no - 1];
+  u32 end = (line_no < lines.size()) ? lines[line_no] - 1
+                                     : static_cast<u32>(lines.size());
+
+  if (end > start && text[end - 1] == '\r') {
+    --end;
+  }
+  return text.substr(start, end - start);
 }

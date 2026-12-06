@@ -53,3 +53,24 @@ TEST_CASE("[source][manager][content]") {
   CHECK(string{manager.content(1)} == "123456");
   CHECK(string{manager.content(2)} == "Hello World!");
 }
+
+TEST_CASE("[source][manager][lookup]") {
+  source_manager manager;
+
+  CHECK(manager.load("Hello,\nWorld!") == 1);
+  CHECK(manager.load("Привет,\nмир!") == 2);
+
+  CHECK(manager.lookup(1, 7) == source_location{2, 1});
+  CHECK(manager.lookup(2, 8) == source_location{1, 5});
+  CHECK(manager.lookup(2, 14) == source_location{2, 1});
+}
+
+TEST_CASE("[source][manager][line]") {
+  source_manager manager;
+
+  CHECK(manager.load("Hello,\nWorld!") == 1);
+  CHECK(manager.load("Привет,\r\nмир!") == 2);
+
+  CHECK(string{manager.line(1, 2)} == "World!");
+  CHECK(string{manager.line(2, 2)} == "мир!");
+}

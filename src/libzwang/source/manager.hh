@@ -23,6 +23,8 @@
 #include <core/types/string.hh>
 #include <core/types/vector.hh>
 
+#include <source/location.hh>
+
 namespace zwang {
 class source_manager {
 private:
@@ -30,6 +32,7 @@ private:
     u32 id{};
     string name{};
     string content{};
+    vector<u32> line_starts{};
   };
 
   vector<file> m_files{};
@@ -38,12 +41,12 @@ public:
   source_manager() { m_files.push_back({}); }
 
   [[nodiscard]]
-  auto filename(u32 id) -> string_view {
+  auto filename(u32 id) const -> string_view {
     return m_files[id].name;
   }
 
   [[nodiscard]]
-  auto content(u32 id) -> string_view {
+  auto content(u32 id) const -> string_view {
     return m_files[id].content;
   }
 
@@ -52,5 +55,17 @@ public:
 
   [[nodiscard]]
   auto load(string content) -> u32;
+
+  [[nodiscard]]
+  auto lookup(u32 id, u32 offset) const -> source_location;
+
+  [[nodiscard]]
+  auto line(u32 id, u32 line_no) const -> string_view;
+
+private:
+  [[nodiscard]]
+  auto line_starts(u32 id) const -> const vector<u32>& {
+    return m_files[id].line_starts;
+  }
 };
 } // namespace zwang
