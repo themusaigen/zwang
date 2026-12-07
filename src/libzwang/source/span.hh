@@ -22,8 +22,10 @@
 #include <core/types/primitives.hh>
 
 namespace zwang {
+/**
+ * @brief The half-open interval [start, end) of the source code in bytes.
+ */
 struct source_span {
-  u32 file_id{};
   u32 start{};
   u32 end{};
 };

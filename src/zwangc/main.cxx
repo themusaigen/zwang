@@ -17,9 +17,50 @@
  * limitations under the License.
  */
 
-#include <print>
+#include <core/types/primitives.hh>
+#include <core/types/string.hh>
+#include <diag/emitters/stderr.hh>
+#include <diag/engine.hh>
+#include <lexer/lexer.hh>
+#include <source/manager.hh>
 
-auto main() -> int {
-  std::println("Hello, world!");
+#include <fstream>
+#include <print>
+#include <sstream>
+
+using namespace zwang;
+
+auto main(int argc, char** argv) -> int {
+  if (argc != 2) {
+    std::println("usage: zwangc [input...]");
+    return 1;
+  }
+
+  source_manager manager{};
+  diagnostic_engine diags{};
+
+  {
+    std::ifstream file{argv[1]};
+    if (!file.is_open()) {
+      std::println("error: failed to open '{}'.", argv[1]);
+      return 1;
+    }
+
+    std::ostringstream data;
+    data << file.rdbuf();
+    u32 file_id = manager.load(argv[1], std::move(data).str());
+
+    const vector<token> tokens = lexer::lex(
+        manager.content(file_id), [file_id, &diags](lexer::error error) {
+          diags.report(diagnostic{.message = std::move(error.message),
+                                  .info = {.file = file_id, .loc = error.loc}});
+        });
+
+    if (diags.has_errors()) {
+      diags.emit(stderr_emitter{});
+      return 1;
+    }
+  }
+
   return 0;
 }

@@ -21,6 +21,8 @@
 
 #include <util/charstream.hh>
 
+#include <cctype>
+
 using namespace zwang;
 
 TEST_CASE("[util][charstream][eof]") {
@@ -63,6 +65,21 @@ TEST_CASE("[util][charstream][advance]") {
   stream.advance(69);
 
   CHECK(stream.offset() == 5);
+}
+
+TEST_CASE("[util][charstream][eat_while]") {
+  charstream stream{"01234567H"};
+
+  stream.eat_while(std::isdigit);
+
+  CHECK(stream.peek().value() == 'H');
+}
+
+TEST_CASE("[util][charstream][collect_while]") {
+  charstream stream{"01234567H"};
+
+  CHECK(string{stream.collect_while(std::isdigit)} == "01234567");
+  CHECK(stream.peek().value() == 'H');
 }
 
 TEST_CASE("[util][charstream][decode][cyrillic]") {

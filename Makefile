@@ -71,7 +71,10 @@ BIN_DIR ?= bin
 
 INCLUDE_DIRS = src/libzwang
 SRC_DIRS = src/libzwang/source \
-		   src/libzwang/util
+		   src/libzwang/util \
+		   src/libzwang/lexer \
+		   src/libzwang/diag \
+		   src/libzwang/diag/emitters
 
 SRC = $(foreach directory,$(SRC_DIRS),$(wildcard $(directory)/*.cxx))
 OBJ = $(patsubst %.cxx,$(BUILD_DIR)/%.o,$(SRC))

@@ -88,5 +88,24 @@ public:
     m_offset +=
         std::min<u32>(bytes, static_cast<u32>(m_content.size()) - m_offset);
   }
+
+  template <typename Pred>
+  constexpr void eat_while(Pred&& pred) noexcept {
+    while (!eof() && std::forward<Pred>(pred)(peek().value())) {
+      advance();
+    }
+  }
+
+  template <typename Pred>
+  constexpr auto collect_while(Pred&& pred) noexcept -> string_view {
+    usz start{offset()};
+    usz end{start};
+    while (!eof() && std::forward<Pred>(pred)(peek().value())) {
+      ++end;
+
+      advance();
+    }
+    return m_content.substr(start, end);
+  }
 };
 } // namespace zwang
