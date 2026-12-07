@@ -77,11 +77,13 @@ SRC_DIRS = src/libzwang/source \
 		   src/libzwang/lexer \
 		   src/libzwang/diag \
 		   src/libzwang/diag/emitters
+TEST_DIRS = tests \
+			tests/unit
 
 SRC = $(foreach directory,$(SRC_DIRS),$(wildcard $(directory)/*.cxx))
 OBJ = $(patsubst %.cxx,$(BUILD_DIR)/%.o,$(SRC))
 
-TEST_SRC = $(wildcard tests/*.cxx)
+TEST_SRC = $(foreach directory,$(TEST_DIRS),$(wildcard $(directory)/*.cxx))
 TEST_OBJ = $(patsubst %.cxx,$(BUILD_DIR)/%.o,$(TEST_SRC))
 
 .DEFAULT_GOAL = all
@@ -151,14 +153,11 @@ endif
 define COMPILE_RULE
 $(BUILD_DIR)/$(1)/%.o: $(1)/%.cxx | $(FMT_SRC)
 	@$(call MKDIR,$$(dir $$@))
-	$(CXX) $(FLAGS) -MMD -MP -c $$< -o $$@
+	$(CXX) $(FLAGS) $(2) -MMD -MP -c $$< -o $$@
 endef
 
 $(foreach directory,$(SRC_DIRS),$(eval $(call COMPILE_RULE,$(directory))))
-
-$(BUILD_DIR)/tests/%.o: tests/%.cxx
-	@$(call MKDIR,$(dir $@))
-	$(CXX) $(FLAGS) -Ithird-party/doctest -MMD -MP -c $< -o $@
+$(foreach directory,$(TEST_DIRS),$(eval $(call COMPILE_RULE,$(directory),-Ithird-party/doctest)))
 
 #########################
 # DEP files
@@ -177,4 +176,8 @@ clean: fmt-clean
 
 clean-all: clean
 
-.PHONY: all clean build test clean-all
+info:
+	@echo $(TEST_DIRS)
+	@echo $(TEST_SRC)
+
+.PHONY: all clean build test clean-all info

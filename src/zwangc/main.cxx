@@ -34,7 +34,7 @@ using namespace zwang;
 
 auto main(int argc, char** argv) -> int {
   if (argc != 2) {
-    fmt::println("usage: zwangc [input...]");
+    fmt::println("usage: zwangc [input files...]");
     return 1;
   }
 
