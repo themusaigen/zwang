@@ -45,8 +45,9 @@ auto lexer::next() -> result<token, lexer::error> {
   }
 
   m_stream.advance();
-  return err(error{.message = fmt::format("unknown character '{:c}'", ch),
-                   .loc = loc(" ")});
+  return err(error{.message = fmt::format("unknown character {:c}", ch),
+                   .loc = loc(" "),
+                   .cause = m_stream.content().substr(pos() - 1, 1)});
 }
 
 [[nodiscard]]
@@ -56,7 +57,7 @@ auto lexer::lex(string_view data, const function<void(error)>& reporter)
   lexer lexer{data};
 
   while (true) {
-    if (auto maybe_token = lexer.next(); maybe_token.has_value()) {
+    if (auto maybe_token = lexer.next()) {
       bool eof = maybe_token->kind == token_kind::eof;
 
       result.push_back(std::move(*maybe_token));
@@ -65,7 +66,7 @@ auto lexer::lex(string_view data, const function<void(error)>& reporter)
         break;
       }
     } else {
-      result.push_back(token{.data = "",
+      result.push_back(token{.data = maybe_token.error().cause,
                              .group = token_group::none,
                              .kind = token_kind::error,
                              .loc = maybe_token.error().loc});

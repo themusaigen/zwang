@@ -59,15 +59,15 @@ auto utf8::decode(u8& state, char32_t& codep, u8 byte) noexcept -> u8 {
   u32 type = utf8d[byte];
   codep = (state != utf8::accept) ? ((byte & 0x3FU) | (codep << 6))
                                   : ((0xFFU >> type) & byte);
-  state = utf8d[256 + (state << 4) + type];
+  state = utf8d[256U + static_cast<u32>(state << 4) + type];
   return state;
 }
 
 [[nodiscard]]
 auto utf8::count(string_view str) noexcept -> u32 {
   u32 count{0};
-  for (u8 ch : str) {
-    if ((ch & 0xC0) != 0x80) {
+  for (char ch : str) {
+    if ((static_cast<u8>(ch) & 0xC0) != 0x80) {
       ++count;
     }
   }

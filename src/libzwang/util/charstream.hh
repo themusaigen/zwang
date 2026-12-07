@@ -105,7 +105,7 @@ public:
 
       advance();
     }
-    return m_content.substr(start, end);
+    return m_content.substr(start, end - start);
   }
 };
 } // namespace zwang

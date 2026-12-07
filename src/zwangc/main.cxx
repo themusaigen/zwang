@@ -22,6 +22,7 @@
 #include <diag/emitters/stderr.hh>
 #include <diag/engine.hh>
 #include <lexer/lexer.hh>
+#include <lexer/token_dumper.hh>
 #include <source/manager.hh>
 
 #include <fmt/base.h>
@@ -57,6 +58,8 @@ auto main(int argc, char** argv) -> int {
           diags.report(diagnostic{.message = std::move(error.message),
                                   .info = {.file = file_id, .loc = error.loc}});
         });
+
+    fmt::println("{}", to_string(tokens));
 
     if (diags.has_errors()) {
       diags.emit(stderr_emitter{});

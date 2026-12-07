@@ -69,7 +69,7 @@ auto source_manager::load(string content) -> u32 {
 auto source_manager::lookup(u32 id, u32 offset) const -> source_location {
   string_view text = content(id);
   if (offset > text.size()) {
-    offset = text.size();
+    offset = static_cast<u32>(text.size());
   }
 
   const vector<u32>& lines = line_starts(id);

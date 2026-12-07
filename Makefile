@@ -33,6 +33,12 @@ else
 	IF_NOT_EXIST = if [ ! -e "$(1)" ]; then $(2); fi
 endif
 
+ifeq ($(V), 1)
+    Q :=
+else
+    Q := @
+endif
+
 # Wtf hack that don't triggers trim trailing whitespace
 
 empty :=
@@ -72,6 +78,7 @@ BUILD_DIR = $(BUILD_WD)/$(BUILD_TYPE)
 BIN_DIR ?= bin
 
 INCLUDE_DIRS = src/libzwang
+SYSINCLUDE_DIRS =
 SRC_DIRS = src/libzwang/source \
 		   src/libzwang/util \
 		   src/libzwang/lexer \
@@ -93,7 +100,23 @@ TEST_OBJ = $(patsubst %.cxx,$(BUILD_DIR)/%.o,$(TEST_SRC))
 #########################
 
 CPPFLAGS = $(addprefix -I,$(INCLUDE_DIRS))
-CXXFLAGS = -std=c++23 -Wall -Wextra
+SYSCPPFLAGS = $(addprefix -isystem ,$(SYSINCLUDE_DIRS))
+CXXFLAGS = -std=c++23 \
+	-Wall \
+    -Wextra \
+    -Wpedantic
+
+CXXWFLAGS = -Wshadow \
+    -Wconversion \
+    -Wsign-conversion \
+    -Wimplicit-fallthrough \
+    -Wnon-virtual-dtor \
+    -Wold-style-cast \
+    -Wnull-dereference \
+    -Wdouble-promotion \
+    -Wformat=2 \
+    -Wswitch-enum \
+    -Werror=return-type
 
 ifeq ($(BUILD_TYPE),Debug)
 	CXXFLAGS += -O0 -g
@@ -103,7 +126,7 @@ else
 	$(error, Invalid build type: $(BUILD_TYPE), use 'Debug' or 'Release')
 endif
 
-FLAGS = $(CPPFLAGS) $(CXXFLAGS)
+FLAGS = $(CPPFLAGS) $(SYSCPPFLAGS) $(CXXFLAGS) $(CXXWFLAGS)
 
 #########################
 # Dependencies
@@ -111,7 +134,7 @@ FLAGS = $(CPPFLAGS) $(CXXFLAGS)
 
 -include third-party/fmtlib/Makefile
 
-INCLUDE_DIRS += $(FMT_INC)
+SYSINCLUDE_DIRS += $(FMT_INC)
 
 #########################
 # Targets
@@ -127,15 +150,18 @@ build: $(LIBZWANG) $(ZWANGC) $(if $(filter ON,$(BUILD_TESTS)), test)
 
 $(LIBZWANG): $(OBJ) $(FMT_OBJ)
 	@$(call MKDIR,$(dir $@))
-	$(AR) $(ARFLAGS)$@ $^
+	@echo [LD] $@
+	$(Q)$(AR) $(ARFLAGS)$@ $^
 
 $(ZWANGC): $(BUILD_DIR)/src/zwangc/main.o $(LIBZWANG)
 	@$(call MKDIR,$(dir $@))
-	$(CXX) $< -L$(BUILD_DIR) -llibzwang -o $@
+	@echo [CXX] $@
+	$(Q)$(CXX) $< -L$(BUILD_DIR) -llibzwang -o $@
 
 $(BUILD_DIR)/src/zwangc/main.o: src/zwangc/main.cxx
 	@$(call MKDIR,$(dir $@))
-	$(CXX) $(FLAGS) -c $< -o $@
+	@echo [CXX] $@
+	$(Q)$(CXX) $(FLAGS) -c $< -o $@
 
 ifeq ($(BUILD_TESTS),ON)
 test: $(TESTS)
@@ -143,7 +169,8 @@ test: $(TESTS)
 
 $(TESTS): $(TEST_OBJ) $(LIBZWANG)
 	@$(call MKDIR,$(dir $@))
-	$(CXX) -L$(BUILD_DIR) -llibzwang $^ -o $@
+	@echo [CXX] $@
+	$(Q)$(CXX) -L$(BUILD_DIR) -llibzwang $^ -o $@
 endif
 
 #########################
@@ -153,7 +180,8 @@ endif
 define COMPILE_RULE
 $(BUILD_DIR)/$(1)/%.o: $(1)/%.cxx | $(FMT_SRC)
 	@$(call MKDIR,$$(dir $$@))
-	$(CXX) $(FLAGS) $(2) -MMD -MP -c $$< -o $$@
+	@echo [CXX] $$@
+	$(Q)$(CXX) $(FLAGS) $(2) -MMD -MP -c $$< -o $$@
 endef
 
 $(foreach directory,$(SRC_DIRS),$(eval $(call COMPILE_RULE,$(directory))))
@@ -174,7 +202,7 @@ clean: fmt-clean
 	$(call RD,$(BUILD_WD))
 	$(call RD,$(BIN_DIR))
 
-clean-all: clean
+clean-all: clean fmt-clean-all
 
 info:
 	@echo $(TEST_DIRS)

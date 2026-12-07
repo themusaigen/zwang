@@ -34,6 +34,7 @@ public:
   struct error {
     string message{};
     source_span loc{};
+    string_view cause;
   };
 
 private:
@@ -73,7 +74,7 @@ private:
      * end = 1
      * Forms a semi-open interval [start, end).
      */
-    return loc(pos() - str.size(), pos());
+    return loc(pos() - static_cast<u32>(str.size()), pos());
   }
 };
 } // namespace zwang

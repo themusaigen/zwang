@@ -28,6 +28,8 @@ See `examples` directory.
 ## Build from source
 
 Requirements:
+* GNU Make
+* Git (Zwang will download `fmtlib`)
 * clang++ with C++23 support. (support for G++ or MSVC not implemented yet)
 
 ```bash
