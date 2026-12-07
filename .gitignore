@@ -35,3 +35,6 @@
 
 /build/
 /bin/
+
+third-party/fmtlib/*
+!third-party/fmtlib/Makefile

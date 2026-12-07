@@ -19,11 +19,21 @@
 
 #include <diag/emitters/stderr.hh>
 
+#include <fmt/base.h>
+
 #include <cstdio>
 #include <print>
 
 using namespace zwang;
 
-void stderr_emitter::emit(const diagnostic& diag) const {
-  std::println(stderr, "{}", diag.message);
+void stderr_emitter::emit(const source_manager& manager,
+                          const diagnostic& diag) const {
+  source_location loc = manager.lookup(diag.info.file, diag.info.loc.start);
+
+  fmt::println(stderr,
+               "{}:{}:{}: {}",
+               manager.filename(diag.info.file),
+               loc.line,
+               loc.column,
+               diag.message);
 }

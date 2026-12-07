@@ -20,10 +20,11 @@
 #pragma once
 
 #include <diag/diagnostic.hh>
+#include <source/manager.hh>
 
 namespace zwang {
 class stderr_emitter {
 public:
-  void emit(const diagnostic& diag) const;
+  void emit(const source_manager& manager, const diagnostic& diag) const;
 };
 } // namespace zwang

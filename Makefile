@@ -22,13 +22,15 @@
 ifeq ($(OS),Windows_NT)
 	SHELL := cmd.exe
 	.SHELLFLAGS := /C
-	MKDIR = if not exist "$(1)" mkdir "$(1)"
-	RD = rd /s /q "$(1)"
+	MKDIR = if not exist "$(subst /,\,$(1))" mkdir "$(subst /,\,$(1))"
+	RD = if exist "$(subst /,\,$(1))" rd /s /q "$(subst /,\,$(1))"
+	IF_NOT_EXIST = if not exist "$(subst /,\,$(1))" $(2)
 else
 	SHELL := /bin/sh
 	.SHELLFLAGS := -c
 	MKDIR = mkdir -p "$(1)"
 	RD = rm -rf "$(1)"
+	IF_NOT_EXIST = if [ ! -e "$(1)" ]; then $(2); fi
 endif
 
 # Wtf hack that don't triggers trim trailing whitespace
@@ -82,6 +84,8 @@ OBJ = $(patsubst %.cxx,$(BUILD_DIR)/%.o,$(SRC))
 TEST_SRC = $(wildcard tests/*.cxx)
 TEST_OBJ = $(patsubst %.cxx,$(BUILD_DIR)/%.o,$(TEST_SRC))
 
+.DEFAULT_GOAL = all
+
 #########################
 # Flags
 #########################
@@ -100,6 +104,14 @@ endif
 FLAGS = $(CPPFLAGS) $(CXXFLAGS)
 
 #########################
+# Dependencies
+#########################
+
+-include third-party/fmtlib/Makefile
+
+INCLUDE_DIRS += $(FMT_INC)
+
+#########################
 # Targets
 #########################
 
@@ -111,7 +123,7 @@ all: build
 
 build: $(LIBZWANG) $(ZWANGC) $(if $(filter ON,$(BUILD_TESTS)), test)
 
-$(LIBZWANG): $(OBJ)
+$(LIBZWANG): $(OBJ) $(FMT_OBJ)
 	@$(call MKDIR,$(dir $@))
 	$(AR) $(ARFLAGS)$@ $^
 
@@ -137,7 +149,7 @@ endif
 #########################
 
 define COMPILE_RULE
-$(BUILD_DIR)/$(1)/%.o: $(1)/%.cxx
+$(BUILD_DIR)/$(1)/%.o: $(1)/%.cxx | $(FMT_SRC)
 	@$(call MKDIR,$$(dir $$@))
 	$(CXX) $(FLAGS) -MMD -MP -c $$< -o $$@
 endef
@@ -149,7 +161,7 @@ $(BUILD_DIR)/tests/%.o: tests/%.cxx
 	$(CXX) $(FLAGS) -Ithird-party/doctest -MMD -MP -c $< -o $@
 
 #########################
-# Dependencies
+# DEP files
 #########################
 
 DEP_FILES := $(OBJ:.o=.d)
@@ -159,8 +171,10 @@ DEP_FILES := $(OBJ:.o=.d)
 # Utilities
 #########################
 
-clean:
+clean: fmt-clean
 	$(call RD,$(BUILD_WD))
 	$(call RD,$(BIN_DIR))
 
-.PHONY: clean
+clean-all: clean
+
+.PHONY: all clean build test clean-all

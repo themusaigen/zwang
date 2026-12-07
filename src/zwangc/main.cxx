@@ -24,6 +24,8 @@
 #include <lexer/lexer.hh>
 #include <source/manager.hh>
 
+#include <fmt/base.h>
+
 #include <fstream>
 #include <print>
 #include <sstream>
@@ -32,17 +34,17 @@ using namespace zwang;
 
 auto main(int argc, char** argv) -> int {
   if (argc != 2) {
-    std::println("usage: zwangc [input...]");
+    fmt::println("usage: zwangc [input...]");
     return 1;
   }
 
   source_manager manager{};
-  diagnostic_engine diags{};
+  diagnostic_engine diags{&manager};
 
   {
     std::ifstream file{argv[1]};
     if (!file.is_open()) {
-      std::println("error: failed to open '{}'.", argv[1]);
+      fmt::println("error: failed to open '{}'.", argv[1]);
       return 1;
     }
 

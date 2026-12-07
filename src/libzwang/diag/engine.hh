@@ -21,21 +21,28 @@
 
 #include <core/types/vector.hh>
 #include <diag/diagnostic.hh>
+#include <source/manager.hh>
 
 #include <utility>
 
 namespace zwang::concepts {
 template <typename T>
 concept Emitter =
-    requires(T emitter, const diagnostic& diag) { emitter.emit(diag); };
+    requires(T emitter, const source_manager& manager, const diagnostic& diag) {
+      emitter.emit(manager, diag);
+    };
 } // namespace zwang::concepts
 
 namespace zwang {
 class diagnostic_engine {
 private:
+  source_manager* m_manager{nullptr};
   vector<diagnostic> m_diags;
 
 public:
+  diagnostic_engine(source_manager* manager)
+      : m_manager(manager) {}
+
   [[nodiscard]]
   auto has_errors() const noexcept -> bool {
     return !m_diags.empty();
@@ -45,7 +52,7 @@ public:
 
   void emit(const concepts::Emitter auto& emitter) {
     for (const diagnostic& diag : m_diags) {
-      emitter.emit(diag);
+      emitter.emit(*m_manager, diag);
     }
     m_diags.clear();
   }

@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 
+#include <fmt/format.h>
 #include <lexer/lexer.hh>
 
 #include <cctype>
@@ -44,10 +45,9 @@ auto lexer::next() -> result<token, lexer::error> {
   }
 
   m_stream.advance();
-  return err(error{.message = "unknown character", .loc = loc(" ")});
+  return err(error{.message = fmt::format("unknown character '{:c}'", ch),
+                   .loc = loc(" ")});
 }
-
-#include <print>
 
 [[nodiscard]]
 auto lexer::lex(string_view data, const function<void(error)>& reporter)
