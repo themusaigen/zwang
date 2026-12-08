@@ -20,13 +20,13 @@
 #include <fmt/format.h>
 #include <lexer/lexer.hh>
 
-#include <cctype>
+#include <ctype.h>
 
 using namespace zwang;
 
 [[nodiscard]]
 auto lexer::next() -> result<token, lexer::error> {
-  m_stream.eat_while(std::isspace);
+  m_stream.eat_while(isspace);
 
   if (m_stream.eof()) {
     return ok(token{.data = "",
@@ -37,7 +37,7 @@ auto lexer::next() -> result<token, lexer::error> {
 
   u8 ch = m_stream.peek().value();
   if (std::isdigit(ch) != 0) {
-    string_view data = m_stream.collect_while(std::isdigit);
+    string_view data = m_stream.collect_while(isdigit);
     return ok(token{.data = data,
                     .group = token_group::number,
                     .kind = token_kind::none,

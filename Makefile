@@ -48,14 +48,16 @@ space := $(empty) $(empty)
 # Project configuration
 #########################
 
-CXX = clang++
+CXX := clang++
 
 ifeq ($(OS),Windows_NT)
-	TOOLCHAIN = msvc
-	EXEC_EXT = .exe
+	TOOLCHAIN := msvc
+	EXEC_EXT := .exe
+	L_FLAG := -l
 else
-	TOOLCHAIN = llvm
-	EXEC_EXT =
+	TOOLCHAIN := llvm
+	EXEC_EXT :=
+	L_FLAG := -l:
 endif
 
 ifeq ($(TOOLCHAIN),msvc)
@@ -73,7 +75,12 @@ endif
 
 BUILD_TESTS ?= ON
 BUILD_TYPE ?= Debug
-BUILD_WD ?= build
+
+ifeq ($(OS), Windows_NT)
+	BUILD_WD := build-windows
+else
+	BUILD_WD := build-linux
+endif
 BUILD_DIR = $(BUILD_WD)/$(BUILD_TYPE)
 BIN_DIR ?= bin
 
@@ -142,7 +149,7 @@ SYSINCLUDE_DIRS += $(FMT_INC)
 
 LIBZWANG = $(BUILD_DIR)/libzwang.$(LIB_EXT)
 ZWANGC = $(BIN_DIR)/zwangc$(EXEC_EXT)
-TESTS = $(BUILD_DIR)/tests$(EXEC_EXT)
+TESTS = $(BUILD_DIR)/run_tests$(EXEC_EXT)
 
 all: build
 
@@ -156,7 +163,7 @@ $(LIBZWANG): $(OBJ) $(FMT_OBJ)
 $(ZWANGC): $(BUILD_DIR)/src/zwangc/main.o $(LIBZWANG)
 	@$(call MKDIR,$(dir $@))
 	@echo [CXX] $@
-	$(Q)$(CXX) $< -L$(BUILD_DIR) -llibzwang -o $@
+	$(Q)$(CXX) $< -L$(BUILD_DIR) $(L_FLAG)libzwang.$(LIB_EXT) -o $@
 
 $(BUILD_DIR)/src/zwangc/main.o: src/zwangc/main.cxx
 	@$(call MKDIR,$(dir $@))
@@ -170,7 +177,7 @@ test: $(TESTS)
 $(TESTS): $(TEST_OBJ) $(LIBZWANG)
 	@$(call MKDIR,$(dir $@))
 	@echo [CXX] $@
-	$(Q)$(CXX) -L$(BUILD_DIR) -llibzwang $^ -o $@
+	$(Q)$(CXX) -L $(BUILD_DIR) $(L_FLAG)libzwang.$(LIB_EXT) $^ -o $@
 endif
 
 #########################

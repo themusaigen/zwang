@@ -25,7 +25,7 @@ FMT_BUILD := $(BUILD_DIR)/fmtlib
 FMT_OBJ := $(FMT_BUILD)/format.o $(FMT_BUILD)/os.o
 
 $(FMT_SRC):
-	@echo [zwang] Downloading `fmtlib`...
+	@echo [zwang] Downloading 'fmtlib'...
 	$(Q)$(call IF_NOT_EXIST,$@/include/fmt/format.h,git clone --depth 1 --branch $(FMT_VER) https://github.com/fmtlib/fmt $(FMT_SRC))
 
 $(FMT_BUILD)/%.o: $(FMT_SRC)/src/%.cc | $(FMT_SRC)

@@ -34,6 +34,7 @@
 # Custom
 
 /build/
+/build-*/
 /bin/
 
 third-party/fmtlib/*
