@@ -30,7 +30,7 @@ See `examples` directory.
 Requirements:
 * GNU Make
 * Git (Zwang will download `fmtlib`)
-* clang++ with C++23 support. (support for G++ or MSVC not implemented yet)
+* clang++/g++ with C++23 support. (support for MSVC not implemented yet)
 
 ```bash
 git clone https://github.com/themusaigen/zwang-lang.git

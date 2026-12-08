@@ -22,13 +22,13 @@ FMT_SRC := $(FMT_ROOT)/$(FMT_VER)
 FMT_INC := $(FMT_SRC)/include
 FMT_BUILD := $(BUILD_DIR)/fmtlib
 
-FMT_OBJ := $(FMT_BUILD)/format.o $(FMT_BUILD)/os.o
+FMT_OBJ := $(FMT_BUILD)/format$(OBJ_EXT) $(FMT_BUILD)/os$(OBJ_EXT)
 
 $(FMT_SRC):
 	@echo [zwang] Downloading 'fmtlib'...
 	$(Q)$(call IF_NOT_EXIST,$@/include/fmt/format.h,git clone --depth 1 --branch $(FMT_VER) https://github.com/fmtlib/fmt $(FMT_SRC))
 
-$(FMT_BUILD)/%.o: $(FMT_SRC)/src/%.cc | $(FMT_SRC)
+$(FMT_BUILD)/%$(OBJ_EXT): $(FMT_SRC)/src/%.cc | $(FMT_SRC)
 	@$(call MKDIR,$(dir $@))
 	@echo [CXX] $@
 	$(Q)$(CXX) $(CXXFLAGS) -isystem $(FMT_INC) -c $< -o $@

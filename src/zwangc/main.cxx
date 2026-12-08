@@ -59,8 +59,6 @@ auto main(int argc, char** argv) -> int {
                                   .info = {.file = file_id, .loc = error.loc}});
         });
 
-    fmt::println("{}", to_string(tokens));
-
     if (diags.has_errors()) {
       diags.emit(stderr_emitter{});
       return 1;

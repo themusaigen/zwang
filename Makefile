@@ -25,12 +25,14 @@ ifeq ($(OS),Windows_NT)
 	MKDIR = if not exist "$(subst /,\,$(1))" mkdir "$(subst /,\,$(1))"
 	RD = if exist "$(subst /,\,$(1))" rd /s /q "$(subst /,\,$(1))"
 	IF_NOT_EXIST = if not exist "$(subst /,\,$(1))" $(2)
+	WHERE := where
 else
 	SHELL := /bin/sh
 	.SHELLFLAGS := -c
 	MKDIR = mkdir -p "$(1)"
 	RD = rm -rf "$(1)"
 	IF_NOT_EXIST = if [ ! -e "$(1)" ]; then $(2); fi
+	WHERE := command -v
 endif
 
 ifeq ($(V), 1)
@@ -48,29 +50,70 @@ space := $(empty) $(empty)
 # Project configuration
 #########################
 
-CXX := clang++
+CLANGXX := $(shell $(WHERE) clang++ 2>/dev/null)
+GXX := $(shell $(WHERE) g++ 2>/dev/null)
+ifeq ($(strip $(CLANGXX)),)
+
+ifeq ($(strip $(GXX)),)
+$(error clang++/g++ not found)
+else
+	CXX = g++
+endif
+
+else
+	CXX = clang++
+endif
+
+ifneq ($(CXX),clang++)
+ifneq ($(CXX),g++)
+$(error only clang++/g++ supported)
+endif
+endif
 
 ifeq ($(OS),Windows_NT)
 	TOOLCHAIN := msvc
 	EXEC_EXT := .exe
+ifeq ($(CXX),g++)
+	LIB_EXT := .a
+	OBJ_EXT := .o
+else
+	LIB_EXT := .lib
+	OBJ_EXT := .obj
+endif
 	L_FLAG := -l
 else
+ifeq ($(CXX), g++)
+	TOOLCHAIN := gnu
+else
 	TOOLCHAIN := llvm
+endif
 	EXEC_EXT :=
+	OBJ_EXT := .o
+	LIB_EXT := .a
 	L_FLAG := -l:
 endif
 
 ifeq ($(TOOLCHAIN),msvc)
+
+ifeq ($(CXX),clang++)
 	AR = llvm-lib
 	ARFLAGS = /OUT:
-	LIB_EXT = lib
+else
+	AR = ar
+	ARFLAGS = rcs
+	ARFLAGS +=$(space)
+endif
+
 else ifeq ($(TOOLCHAIN),llvm)
 	AR = llvm-ar
 	ARFLAGS = rcs
-	LIB_EXT = a
+	ARFLAGS +=$(space)
+else ifeq ($(TOOLCHAIN),gnu)
+	AR = ar
+	ARFLAGS = rcs
 	ARFLAGS +=$(space)
 else
-	$(error, Invalid toolchain: $(TOOLCHAIN))
+$(error Invalid toolchain: $(TOOLCHAIN))
 endif
 
 BUILD_TESTS ?= ON
@@ -95,10 +138,10 @@ TEST_DIRS = tests \
 			tests/unit
 
 SRC = $(foreach directory,$(SRC_DIRS),$(wildcard $(directory)/*.cxx))
-OBJ = $(patsubst %.cxx,$(BUILD_DIR)/%.o,$(SRC))
+OBJ = $(patsubst %.cxx,$(BUILD_DIR)/%$(OBJ_EXT),$(SRC))
 
 TEST_SRC = $(foreach directory,$(TEST_DIRS),$(wildcard $(directory)/*.cxx))
-TEST_OBJ = $(patsubst %.cxx,$(BUILD_DIR)/%.o,$(TEST_SRC))
+TEST_OBJ = $(patsubst %.cxx,$(BUILD_DIR)/%$(OBJ_EXT),$(TEST_SRC))
 
 .DEFAULT_GOAL = all
 
@@ -122,15 +165,14 @@ CXXWFLAGS = -Wshadow \
     -Wnull-dereference \
     -Wdouble-promotion \
     -Wformat=2 \
-    -Wswitch-enum \
-    -Werror=return-type
+    -Wswitch-enum
 
 ifeq ($(BUILD_TYPE),Debug)
 	CXXFLAGS += -O0 -g
 else ifeq ($(BUILD_TYPE),Release)
 	CXXFLAGS += -O2 -DNDEBUG
 else
-	$(error, Invalid build type: $(BUILD_TYPE), use 'Debug' or 'Release')
+$(error Invalid build type: $(BUILD_TYPE), use 'Debug' or 'Release')
 endif
 
 FLAGS = $(CPPFLAGS) $(SYSCPPFLAGS) $(CXXFLAGS) $(CXXWFLAGS)
@@ -147,7 +189,7 @@ SYSINCLUDE_DIRS += $(FMT_INC)
 # Targets
 #########################
 
-LIBZWANG = $(BUILD_DIR)/libzwang.$(LIB_EXT)
+LIBZWANG = $(BUILD_DIR)/libzwang$(LIB_EXT)
 ZWANGC = $(BIN_DIR)/zwangc$(EXEC_EXT)
 TESTS = $(BUILD_DIR)/run_tests$(EXEC_EXT)
 
@@ -160,12 +202,12 @@ $(LIBZWANG): $(OBJ) $(FMT_OBJ)
 	@echo [LD] $@
 	$(Q)$(AR) $(ARFLAGS)$@ $^
 
-$(ZWANGC): $(BUILD_DIR)/src/zwangc/main.o $(LIBZWANG)
+$(ZWANGC): $(BUILD_DIR)/src/zwangc/main$(OBJ_EXT) $(LIBZWANG)
 	@$(call MKDIR,$(dir $@))
 	@echo [CXX] $@
-	$(Q)$(CXX) $< -L$(BUILD_DIR) $(L_FLAG)libzwang.$(LIB_EXT) -o $@
+	$(Q)$(CXX) $< -L$(BUILD_DIR) $(L_FLAG)libzwang$(LIB_EXT) -o $@
 
-$(BUILD_DIR)/src/zwangc/main.o: src/zwangc/main.cxx
+$(BUILD_DIR)/src/zwangc/main$(OBJ_EXT): src/zwangc/main.cxx
 	@$(call MKDIR,$(dir $@))
 	@echo [CXX] $@
 	$(Q)$(CXX) $(FLAGS) -c $< -o $@
@@ -177,7 +219,7 @@ test: $(TESTS)
 $(TESTS): $(TEST_OBJ) $(LIBZWANG)
 	@$(call MKDIR,$(dir $@))
 	@echo [CXX] $@
-	$(Q)$(CXX) -L $(BUILD_DIR) $(L_FLAG)libzwang.$(LIB_EXT) $^ -o $@
+	$(Q)$(CXX) -L$(BUILD_DIR) $(L_FLAG)libzwang$(LIB_EXT) $^ -o $@
 endif
 
 #########################
@@ -185,7 +227,7 @@ endif
 #########################
 
 define COMPILE_RULE
-$(BUILD_DIR)/$(1)/%.o: $(1)/%.cxx | $(FMT_SRC)
+$(BUILD_DIR)/$(1)/%$(OBJ_EXT): $(1)/%.cxx | $(FMT_SRC)
 	@$(call MKDIR,$$(dir $$@))
 	@echo [CXX] $$@
 	$(Q)$(CXX) $(FLAGS) $(2) -MMD -MP -c $$< -o $$@
@@ -198,7 +240,7 @@ $(foreach directory,$(TEST_DIRS),$(eval $(call COMPILE_RULE,$(directory),-Ithird
 # DEP files
 #########################
 
-DEP_FILES := $(OBJ:.o=.d)
+DEP_FILES := $(OBJ:$(OBJ_EXT)=.d)
 -include $(DEP_FILES)
 
 #########################
