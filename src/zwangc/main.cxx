@@ -43,15 +43,11 @@ auto main(int argc, char** argv) -> int {
   diagnostic_engine diags{&manager};
 
   {
-    std::ifstream file{argv[1]};
-    if (!file.is_open()) {
+    u32 file_id{manager.load_from_file(argv[1])};
+    if (file_id == 0) {
       fmt::println("error: failed to open '{}'.", argv[1]);
       return 1;
     }
-
-    std::ostringstream data;
-    data << file.rdbuf();
-    u32 file_id = manager.load(argv[1], std::move(data).str());
 
     const vector<token> tokens = lexer::lex(
         manager.content(file_id), [file_id, &diags](lexer::error error) {

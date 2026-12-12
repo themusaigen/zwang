@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <core/types/filesystem.hh>
 #include <core/types/primitives.hh>
 #include <core/types/string.hh>
 #include <core/types/vector.hh>
@@ -55,6 +56,9 @@ public:
 
   [[nodiscard]]
   auto load(string content) -> u32;
+
+  [[nodiscard]]
+  auto load_from_file(path path) -> u32;
 
   [[nodiscard]]
   auto lookup(u32 id, u32 offset) const -> source_location;

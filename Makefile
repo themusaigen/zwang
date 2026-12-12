@@ -216,6 +216,9 @@ ifeq ($(BUILD_TESTS),ON)
 test: $(TESTS)
 	@$(TESTS)
 
+test-update: $(TESTS)
+	@$(TESTS) --update
+
 $(TESTS): $(TEST_OBJ) $(LIBZWANG)
 	@$(call MKDIR,$(dir $@))
 	@echo [CXX] $@
@@ -234,7 +237,7 @@ $(BUILD_DIR)/$(1)/%$(OBJ_EXT): $(1)/%.cxx | $(FMT_SRC)
 endef
 
 $(foreach directory,$(SRC_DIRS),$(eval $(call COMPILE_RULE,$(directory))))
-$(foreach directory,$(TEST_DIRS),$(eval $(call COMPILE_RULE,$(directory),-Ithird-party/doctest)))
+$(foreach directory,$(TEST_DIRS),$(eval $(call COMPILE_RULE,$(directory),-Ithird-party/doctest -DGOLDEN_TESTS=\"$(abspath tests)/golden\")))
 
 #########################
 # DEP files
@@ -257,4 +260,4 @@ info:
 	@echo $(TEST_DIRS)
 	@echo $(TEST_SRC)
 
-.PHONY: all clean build test clean-all info
+.PHONY: all clean build test test-update clean-all info

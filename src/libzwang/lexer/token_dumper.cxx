@@ -52,7 +52,7 @@ auto zwang::to_string(token_kind kind) -> string {
 
 [[nodiscard]]
 auto zwang::to_string(const token& token) -> string {
-  return fmt::format("[{}..{}) {} {:?}",
+  return fmt::format("[{}..{}) {} {:?}\n",
                      token.loc.start,
                      token.loc.end,
                      (token.kind == token_kind::eof)     ? ("<EOF>")
@@ -71,10 +71,6 @@ auto zwang::to_string(const vector<token>& tokens) -> string {
 
   for (usz i = 0, size = tokens.size(); i < size; ++i) {
     output += to_string(tokens[i]);
-
-    if (i + 1 < size) {
-      output += '\n';
-    }
   }
 
   return output;

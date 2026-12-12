@@ -23,6 +23,8 @@
 
 #include <algorithm>
 #include <cstring>
+#include <fstream>
+#include <sstream>
 #include <utility>
 
 using namespace zwang;
@@ -63,6 +65,18 @@ auto source_manager::load(string filename, string content) -> u32 {
 [[nodiscard]]
 auto source_manager::load(string content) -> u32 {
   return load("@zwang", std::move(content));
+}
+
+[[nodiscard]]
+auto source_manager::load_from_file(path path) -> u32 {
+  std::ifstream file(path);
+  if (!file.is_open()) {
+    return 0;
+  }
+
+  std::ostringstream data;
+  data << file.rdbuf();
+  return load(path.string(), std::move(data).str());
 }
 
 [[nodiscard]]
