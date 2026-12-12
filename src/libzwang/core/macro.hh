@@ -169,10 +169,7 @@ inline void unreachable(std::source_location loc) {
       }                                                                        \
     } while (false)
 #else
-  #define ASSERT(cond, ...)                                                    \
-    do {                                                                       \
-      (void)sizeof(cond);                                                      \
-    } while (false)
+  #define ASSERT(cond, ...)
 #endif
 
 #ifndef NDEBUG
