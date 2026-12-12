@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <core/macro.hh>
 #include <core/types/filesystem.hh>
 #include <core/types/primitives.hh>
 #include <core/types/string.hh>
@@ -43,11 +44,13 @@ public:
 
   [[nodiscard]]
   auto filename(u32 id) const -> string_view {
+    ASSERT(id != 0);
     return m_files[id].name;
   }
 
   [[nodiscard]]
   auto content(u32 id) const -> string_view {
+    ASSERT(id != 0);
     return m_files[id].content;
   }
 
@@ -69,6 +72,7 @@ public:
 private:
   [[nodiscard]]
   auto line_starts(u32 id) const -> const vector<u32>& {
+    ASSERT(id != 0);
     return m_files[id].line_starts;
   }
 };

@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 
+#include <core/macro.hh>
 #include <core/types/primitives.hh>
 #include <lexer/token_dumper.hh>
 
@@ -35,6 +36,8 @@ auto zwang::to_string(token_group group) -> string {
     return "string";
   case token_group::symbol:
     return "symbol";
+  default:
+    UNREACHABLE("to_string(token_group)");
   }
 }
 
@@ -47,6 +50,8 @@ auto zwang::to_string(token_kind kind) -> string {
     return "<eof>";
   case token_kind::error:
     return "<error>";
+  default:
+    UNREACHABLE("to_string(token_kind)");
   }
 }
 
