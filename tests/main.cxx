@@ -20,12 +20,14 @@
 #define DOCTEST_CONFIG_IMPLEMENT
 #include <doctest.h>
 
+#include <ast/visitors/printer.hh>
 #include <core/types/filesystem.hh>
 #include <core/types/primitives.hh>
 #include <core/types/string.hh>
 #include <core/types/vector.hh>
 #include <lexer/lexer.hh>
 #include <lexer/token_dumper.hh>
+#include <parser/parser.hh>
 #include <source/manager.hh>
 
 #include <fmt/color.h>
@@ -66,7 +68,7 @@ auto verify_tests(const vector<test>& tests) -> bool {
   bool need_update{false};
   path expected{path{GOLDEN_TESTS} / "expected"};
   for (const auto& test : tests) {
-    for (const auto& ext : {".tokens"}) {
+    for (const auto& ext : {".tokens", ".ast"}) {
       if (!fs::exists(expected / fmt::format("{}{}", test.stem, ext))) {
         fmt::println(stderr,
                      "{}: missing '{}' file for '{}' test.",
@@ -107,6 +109,24 @@ void update_tests(const vector<test>& tests) {
   source_manager manager{};
 
   path expected{path{GOLDEN_TESTS} / "expected"};
+
+  auto write_file = [&expected](const string& filename, string data) {
+    std::ofstream file(expected / filename, std::ios::binary);
+    if (!file.is_open()) {
+      fmt::println(stderr,
+                   "{}: can't open golden file '{}'",
+                   fmt::styled("error", fmt::fg(fmt::terminal_color::red)),
+                   filename);
+    } else {
+      file << normalize(std::move(data));
+      file.close();
+
+      fmt::println("{}: succesfully created golden file '{}'",
+                   fmt::styled("info", fmt::fg(fmt::terminal_color::blue)),
+                   filename);
+    }
+  };
+
   for (const auto& test : tests) {
     u32 file_id{manager.load_from_file(test.path)};
     if (file_id == 0) {
@@ -117,25 +137,11 @@ void update_tests(const vector<test>& tests) {
       continue;
     }
 
-    {
-      const vector<token> tokens = lexer::lex(manager.content(file_id));
-      const string file_path = fmt::format("{}.tokens", test.stem);
+    const vector<token> tokens = lexer::lex(manager.content(file_id));
+    ast::node* program = parser::parse(tokens);
 
-      std::ofstream file(expected / file_path, std::ios::binary);
-      if (!file.is_open()) {
-        fmt::println(stderr,
-                     "{}: can't open golden file '{}'",
-                     fmt::styled("error", fmt::fg(fmt::terminal_color::red)),
-                     file_path);
-      } else {
-        file << normalize(to_string(tokens));
-        file.close();
-
-        fmt::println("{}: succesfully created golden file '{}'",
-                     fmt::styled("info", fmt::fg(fmt::terminal_color::blue)),
-                     file_path);
-      }
-    }
+    write_file(fmt::format("{}.tokens", test.stem), to_string(tokens));
+    write_file(fmt::format("{}.ast", test.stem), to_string(program));
   }
 }
 
@@ -202,6 +208,36 @@ auto check_tests(const vector<test>& tests) -> int {
   u32 failed{};
 
   path expected{path{GOLDEN_TESTS} / "expected"};
+
+  auto check_file = [&expected](const string& filename, string input) -> bool {
+    std::ifstream file(expected / filename, std::ios::binary);
+    if (!file.is_open()) {
+      fmt::println(stderr,
+                   "{}: can't open golden file '{}'",
+                   fmt::styled("error", fmt::fg(fmt::terminal_color::red)),
+                   filename);
+      return true;
+    } else {
+      std::ostringstream data;
+      data << file.rdbuf();
+
+      const string act = normalize(std::move(input));
+      const string exp = normalize(std::move(data).str());
+
+      if (act != exp) {
+        fmt::println(stderr,
+                     fmt::fg(fmt::terminal_color::bright_red) |
+                         fmt::emphasis::bold,
+                     "fail: {}",
+                     filename);
+        diff(act, exp);
+        return true;
+      }
+
+      return false;
+    }
+  };
+
   for (const auto& test : tests) {
     u32 file_id{manager.load_from_file(test.path)};
     if (file_id == 0) {
@@ -212,35 +248,19 @@ auto check_tests(const vector<test>& tests) -> int {
       continue;
     }
 
-    {
-      const vector<token> tokens = lexer::lex(manager.content(file_id));
-      const string file_path = fmt::format("{}.tokens", test.stem);
+    bool fail{false};
 
-      std::ifstream file(expected / file_path, std::ios::binary);
-      if (!file.is_open()) {
-        fmt::println(stderr,
-                     "{}: can't open golden file '{}'",
-                     fmt::styled("error", fmt::fg(fmt::terminal_color::red)),
-                     file_path);
-      } else {
-        std::ostringstream data;
-        data << file.rdbuf();
+    const vector<token> tokens = lexer::lex(manager.content(file_id));
+    ast::node* program = parser::parse(tokens);
 
-        const string act = normalize(to_string(tokens));
-        const string exp = normalize(std::move(data).str());
+    fail = check_file(fmt::format("{}.tokens", test.stem), to_string(tokens)) ||
+           fail;
+    fail = check_file(fmt::format("{}.ast", test.stem), to_string(program)) ||
+           fail;
 
-        if (act != exp) {
-          fmt::println(stderr,
-                       fmt::fg(fmt::terminal_color::bright_red) |
-                           fmt::emphasis::bold,
-                       "fail: {}",
-                       test.stem);
-          diff(act, exp);
-
-          failed++;
-          continue;
-        }
-      }
+    if (fail) {
+      ++failed;
+      continue;
     }
 
     passed++;
@@ -248,7 +268,7 @@ auto check_tests(const vector<test>& tests) -> int {
 
   fmt::println("{}: cases: {} | {} | {}",
                fmt::styled("golden", fmt::fg(fmt::terminal_color::cyan)),
-               passed + failed,
+               tests.size(),
                fmt::styled(fmt::format("{} passed", passed),
                            passed == 0 ? fmt::text_style{}
                                        : fmt::fg(fmt::terminal_color::green)),
