@@ -1,0 +1,48 @@
+/*
+ * Apache License
+ * Version 2.0, January 2004
+ *
+ * Copyright (c) 2026 themusaigen
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include <parser/parser.hh>
+
+#include <cstdlib>
+
+using namespace zwang;
+using namespace zwang::ast;
+
+[[nodiscard]]
+auto parser::parse_program() -> node* {
+  return parse_primary();
+}
+
+[[nodiscard]]
+auto parser::parse_primary() -> node* {
+  if (m_stream.match(token_group::number)) {
+    number_literal* literal = new number_literal();
+    literal->value = std::strtoll(m_stream.peek(-1).data.data(), nullptr, 10);
+    literal->kind = node_kind::number;
+    literal->loc = m_stream.peek(-1).loc;
+    return literal;
+  }
+
+  return report("expected primary expression");
+}
+
+auto parser::parse(vector<token> tokens, reporter_type reporter) -> ast::node* {
+  parser parser{std::move(tokens), reporter};
+  return parser.parse_program();
+}

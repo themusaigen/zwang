@@ -133,7 +133,11 @@ SRC_DIRS = src/libzwang/source \
 		   src/libzwang/util \
 		   src/libzwang/lexer \
 		   src/libzwang/diag \
-		   src/libzwang/diag/emitters
+		   src/libzwang/diag/emitters \
+		   src/libzwang/ast \
+		   src/libzwang/ast/visitors \
+		   src/libzwang/parser
+
 TEST_DIRS = tests \
 			tests/unit
 

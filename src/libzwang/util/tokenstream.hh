@@ -36,6 +36,7 @@ private:
   usz m_offset{};
 
 public:
+  tokenstream() noexcept = default;
   tokenstream(vector<token> tokens)
       : m_tokens(std::move(tokens)) {}
 
