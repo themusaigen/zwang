@@ -31,7 +31,7 @@ void stderr_emitter::emit(const source_manager& manager,
   source_location loc = manager.lookup(diag.info.file, diag.info.loc.start);
 
   fmt::println(stderr,
-               "{}:{}:{}: {}",
+               "{}:{}:{}: error: {}",
                manager.filename(diag.info.file),
                loc.line,
                loc.column,

@@ -38,17 +38,21 @@ public:
   };
 
 private:
+  using reporter_type = function<void(error)>;
+
   charstream m_stream{};
+  reporter_type m_reporter{nullptr};
 
 public:
-  lexer(string_view data)
-      : m_stream(data) {}
+  lexer(string_view data, reporter_type reporter = nullptr)
+      : m_stream(data)
+      , m_reporter(std::move(reporter)) {}
 
   [[nodiscard]]
-  auto next() -> result<token, error>;
+  auto next() -> token;
 
   [[nodiscard]]
-  static auto lex(string_view data, const function<void(error)>& reporter)
+  static auto lex(string_view data, reporter_type reporter = nullptr)
       -> vector<token>;
 
 private:
@@ -75,6 +79,23 @@ private:
      * Forms a semi-open interval [start, end).
      */
     return loc(pos() - static_cast<u32>(str.size()), pos());
+  }
+
+  [[nodiscard]]
+  auto report(string_view cause, string message = "") -> token {
+    token tok{
+        .data = cause,
+        .group = token_group::none,
+        .kind = token_kind::error,
+        .loc = loc(cause),
+    };
+
+    if (m_reporter && !message.empty()) {
+      m_reporter(error{
+          .message = std::move(message), .loc = tok.loc, .cause = tok.data});
+    }
+
+    return tok;
   }
 };
 } // namespace zwang
