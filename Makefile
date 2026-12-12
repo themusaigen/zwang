@@ -210,7 +210,7 @@ $(ZWANGC): $(BUILD_DIR)/src/zwangc/main$(OBJ_EXT) $(LIBZWANG)
 $(BUILD_DIR)/src/zwangc/main$(OBJ_EXT): src/zwangc/main.cxx
 	@$(call MKDIR,$(dir $@))
 	@echo [CXX] $@
-	$(Q)$(CXX) $(FLAGS) -c $< -o $@
+	$(Q)$(CXX) $(FLAGS) -MMD -MP -c $< -o $@
 
 ifeq ($(BUILD_TESTS),ON)
 test: $(TESTS)
@@ -243,7 +243,7 @@ $(foreach directory,$(TEST_DIRS),$(eval $(call COMPILE_RULE,$(directory),-Ithird
 # DEP files
 #########################
 
-DEP_FILES := $(OBJ:$(OBJ_EXT)=.d)
+DEP_FILES := $(OBJ:$(OBJ_EXT)=.d) $(BUILD_DIR)/src/zwangc/main.d
 -include $(DEP_FILES)
 
 #########################
