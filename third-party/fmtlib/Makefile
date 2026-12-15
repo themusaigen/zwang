@@ -15,27 +15,39 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-FMT_ROOT := $(patsubst %/,%,$(dir $(lastword $(MAKEFILE_LIST))))
 FMT_VER := 12.2.1
+FMT_DIR := third-party/fmtlib/$(FMT_VER)
 
-FMT_SRC := $(FMT_ROOT)/$(FMT_VER)
-FMT_INC := $(FMT_SRC)/include
-FMT_BUILD := $(BUILD_DIR)/fmtlib
+FMT_BUILD := $(BUILD_DIR)/libfmt
+FMT_INC := $(FMT_DIR)/include
+FMT_SRC := $(FMT_DIR)/src/format.cc $(FMT_DIR)/src/os.cc
+FMT_OBJ := $(patsubst $(FMT_DIR)/src/%.cc,$(FMT_BUILD)/%$(OBJ_EXT),$(FMT_SRC))
 
-FMT_OBJ := $(FMT_BUILD)/format$(OBJ_EXT) $(FMT_BUILD)/os$(OBJ_EXT)
+ifeq ($(CLI),msvc)
+	LIBFMT := $(FMT_BUILD)/fmt.lib
+else
+	LIBFMT := $(FMT_BUILD)/libfmt.a
+endif
 
-$(FMT_SRC):
+$(FMT_DIR)/include/fmt/core.h:
 	@echo [zwang] Downloading 'fmtlib'...
-	$(Q)$(call IF_NOT_EXIST,$@/include/fmt/format.h,git clone --depth 1 --branch $(FMT_VER) https://github.com/fmtlib/fmt $(FMT_SRC))
+	@$(call IF_NOT_EXISTS,$(FMT_DIR)/include/fmt/core.h,git clone --depth 1 --branch $(FMT_VER) https://github.com/fmtlib/fmt $(FMT_DIR))
 
-$(FMT_BUILD)/%$(OBJ_EXT): $(FMT_SRC)/src/%.cc | $(FMT_SRC)
+$(FMT_BUILD)/%$(OBJ_EXT): $(FMT_DIR)/src/%.cc $(FMT_DIR)/include/fmt/core.h
 	@$(call MKDIR,$(dir $@))
 	@echo [CXX] $@
-	$(Q)$(CXX) $(CXXFLAGS) -isystem $(FMT_INC) -c $< -o $@
+	$(Q)$(COMPILE)
 
-.PHONY: fmt-clean fmt-clean-all
+$(LIBFMT): $(FMT_OBJ)
+	@$(call MKDIR,$(dir $@))
+	@echo [AR] $@
+	$(Q)$(ARCHIVE)
+
 fmt-clean:
 	$(call RD,$(FMT_BUILD))
 
-fmt-clean-all: fmt-clean
-	$(call RD,$(FMT_SRC))
+fmt-clean-all:
+	$(call RD,$(FMT_DIR))
+
+.PHONY: fmt-clean fmt-clean-all
+

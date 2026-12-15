@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 
+#include <backend/libtcc/runtime.hh>
 #include <backend/libtcc/tcc.hh>
 
 #include <fmt/base.h>
@@ -34,10 +35,10 @@ auto tcc::compile(const string& code, const string& output) -> bool {
     return false;
   }
 
-  tcc_set_lib_path(s, TCC_RUNTIME_DIR);
+  tcc_set_lib_path(s, get_executable_dir().parent_path().string().c_str());
   tcc_set_output_type(s, TCC_OUTPUT_EXE);
   tcc_set_error_func(s, nullptr, [](void*, const char* message) {
-    fmt::println(stderr, "tcc error: {}", message);
+    fmt::println(stderr, "{}", message);
   });
 
   if (tcc_compile_string(s, code.c_str()) == -1) {

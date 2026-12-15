@@ -85,8 +85,13 @@ auto main(int argc, char** argv) -> int {
       return 1;
     }
 
+#if _WIN32
+    if (!tcc::compile(c::generate(typed),
+                      fmt::format("{}.exe", path{argv[1]}.stem().string()))) {
+#else
     if (!tcc::compile(c::generate(typed),
                       fmt::format("{}", path{argv[1]}.stem().string()))) {
+#endif
       return 1;
     }
   }

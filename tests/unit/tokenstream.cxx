@@ -34,27 +34,27 @@ TEST_CASE("[tokenstream][eof]") {
 TEST_CASE("[tokenstream][peek][current]") {
   tokenstream stream{{token{.data = "abc"}}};
 
-  CHECK(stream.peek().data == "abc");
+  CHECK(string{stream.peek().data} == "abc");
 }
 
 TEST_CASE("[tokenstream][peek][lookahead]") {
   tokenstream stream{{token{.data = "abc"}, token{.data = "bca"}}};
 
-  CHECK(stream.peek(1).data == "bca");
+  CHECK(string{stream.peek(1).data} == "bca");
 }
 
 TEST_CASE("[tokenstream][peek][lookback]") {
   tokenstream stream{{token{.data = "abc"}, token{.data = "bca"}}};
 
   stream.advance();
-  CHECK(stream.peek(-1).data == "abc");
+  CHECK(string{stream.peek(-1).data} == "abc");
 }
 
 TEST_CASE("[tokenstream][peek][under/overflow]") {
   tokenstream stream{{token{.data = "abc"}}};
 
-  CHECK(stream.peek(-1).data == "abc");
-  CHECK(stream.peek(1).data == "abc");
+  CHECK(string{stream.peek(-1).data} == "abc");
+  CHECK(string{stream.peek(1).data} == "abc");
 }
 
 TEST_CASE("[tokenstream][check]") {

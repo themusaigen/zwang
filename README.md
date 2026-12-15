@@ -29,19 +29,40 @@ See `examples` directory.
 
 Requirements:
 * GNU Make
-* Git (Zwang will download `fmtlib`)
-* clang++/g++ with C++23 support. (support for MSVC not implemented yet)
+* Git (Zwang will download [fmtlib](https://github.com/fmtlib/fmt), [TinyCC (libtcc)](https://repo.or.cz/tinycc.git))
+* C++ compiler with C++23 support.
+
+
+|C++ compiler|State|
+|------------|-----|
+|clang++|Supported & tested|
+|g++|Supported & tested|
+|clang-cl|Supported & tested|
+|msvc|Supported & tested|
+|mingw|Supported (maybe) & Untested|
+
+
+> [!INFO]
+> `Supported & tested` means that I compiled `zwang` using this compiler, but it doesn’t mean that I always compile using it and check the compilation status. (Focus on the most commonly used compilers: g++/clang++ Linux)
 
 ```bash
-git clone https://github.com/themusaigen/zwang-lang.git
-cd zwang-lang
-make
+git clone https://github.com/themusaigen/zwang.git
+cd zwang
+make BUILD_TYPE=release
 ```
 
 `make` builds or rebuilds `zwangc`, `libzwang`, zwang's tests and runs them automatically.
+`make` uses `BUILD_TYPE=debug` by default.
 
 Use `make BUILD_TESTS=OFF` to build only `zwangc`, `libzwang`.
+Use `make V=1` for verbosity.
 
 ## License
 
-`zwang` is licensed under Apache2 License. See `LICENSE` for details.
+`zwang` is licensed under Apache2 License. See [LICENSE](LICENSE.txt) for details.
+
+This project uses the following third-party libraries:
+* **[doctest](https://github.com/doctest/doctest)** - licensed under the MIT License.
+* **[fmt](https://github.com/fmtlib/fmt)** - licensed under the MIT License.
+* **[TinyCC (libtcc)](https://repo.or.cz/tinycc.git)** - licensed under the GNU Lesser General Public License v2.1 (LGPL-2.1).
+

@@ -25,6 +25,9 @@ ifeq ($(OS),Windows_NT)
 	MKDIR = if not exist "$(subst /,\,$(1))" mkdir "$(subst /,\,$(1))"
 	RD = if exist "$(subst /,\,$(1))" rd /s /q "$(subst /,\,$(1))"
 	IF_NOT_EXIST = if not exist "$(subst /,\,$(1))" $(2)
+	COPY = copy /y "$(subst /,\,$(1))" "$(subst /,\,$(2))" >NUL
+	COPY_DIR = xcopy /e /i /y /q "$(subst /,\,$(1))" "$(subst /,\,$(2))" >NUL
+	TOUCH = type nul > "$(subst /,\,$(1))"
 	WHERE := where
 else
 	SHELL := /bin/sh
@@ -32,6 +35,9 @@ else
 	MKDIR = mkdir -p "$(1)"
 	RD = rm -rf "$(1)"
 	IF_NOT_EXIST = if [ ! -e "$(1)" ]; then $(2); fi
+	COPY = cp -f "$(1)" "$(2)"
+	COPY_DIR = cp -rf "$(1)/." "$(2)/"
+	TOUCH = touch "$(1)"
 	WHERE := command -v
 endif
 
@@ -41,95 +47,124 @@ else
     Q := @
 endif
 
-# Wtf hack that don't triggers trim trailing whitespace
-
-empty :=
-space := $(empty) $(empty)
-
 #########################
 # Project configuration
 #########################
 
-CLANGXX := $(shell $(WHERE) clang++ 2>/dev/null)
-GXX := $(shell $(WHERE) g++ 2>/dev/null)
-ifeq ($(strip $(CLANGXX)),)
+BIN_DIR := bin
+BUILD_TYPE ?= debug
 
-ifeq ($(strip $(GXX)),)
-$(error clang++/g++ not found)
+ifeq ($(BUILD_TYPE),debug)
+	BUILD_TESTS ?= ON
+else ifeq ($(BUILD_TYPE),release)
+	BUILD_TESTS ?= OFF
 else
-	CXX = g++
+$(error [zwang] unknown build type '$(BUILD_TYPE)'. Use 'build' or 'release' instead.)
 endif
 
-else
-	CXX = clang++
-endif
-
-ifneq ($(CXX),clang++)
-ifneq ($(CXX),g++)
-$(error only clang++/g++ supported)
-endif
-endif
-
-ifeq ($(OS),Windows_NT)
-	TOOLCHAIN := msvc
-	EXEC_EXT := .exe
-ifeq ($(CXX),g++)
-	LIB_EXT := .a
-	OBJ_EXT := .o
-else
-	LIB_EXT := .lib
-	OBJ_EXT := .obj
-endif
-	L_FLAG := -l
-else
-ifeq ($(CXX), g++)
-	TOOLCHAIN := gnu
-else
-	TOOLCHAIN := llvm
-endif
-	EXEC_EXT :=
-	OBJ_EXT := .o
-	LIB_EXT := .a
-	L_FLAG := -l:
-endif
-
-ifeq ($(TOOLCHAIN),msvc)
-
-ifeq ($(CXX),clang++)
-	AR = llvm-lib
-	ARFLAGS = /OUT:
-else
-	AR = ar
-	ARFLAGS = rcs
-	ARFLAGS +=$(space)
-endif
-
-else ifeq ($(TOOLCHAIN),llvm)
-	AR = llvm-ar
-	ARFLAGS = rcs
-	ARFLAGS +=$(space)
-else ifeq ($(TOOLCHAIN),gnu)
-	AR = ar
-	ARFLAGS = rcs
-	ARFLAGS +=$(space)
-else
-$(error Invalid toolchain: $(TOOLCHAIN))
-endif
-
-BUILD_TESTS ?= ON
-BUILD_TYPE ?= Debug
 
 ifeq ($(OS), Windows_NT)
-	BUILD_WD := build-windows
-else
-	BUILD_WD := build-linux
-endif
-BUILD_DIR = $(BUILD_WD)/$(BUILD_TYPE)
-BIN_DIR ?= bin
+	IS_WINDOWS := 1
+	EXE_EXT := .exe
 
-INCLUDE_DIRS = src/libzwang
-SYSINCLUDE_DIRS =
-SRC_DIRS = src/libzwang/source \
+	ifneq ($(VSCMD_VER),)
+		CXX := cl
+		CLI := msvc
+		BUILD_DIR := build-windows-msvc/$(BUILD_TYPE)
+	else ifneq ($(shell where clang-cl.exe 2>NUL),)
+		CXX := clang-cl
+		CLI := msvc
+		BUILD_DIR := build-windows-clang/$(BUILD_TYPE)
+	else
+		CXX := g++
+		CLI := gnu
+		BUILD_DIR := build-windows-mingw/$(BUILD_TYPE)
+	endif
+else
+	IS_WINDOWS := 0
+	EXE_EXT :=
+	BUILD_DIR := build-linux/$(BUILD_TYPE)
+
+	ifneq ($(shell which g++ 2>/dev/null),)
+		CXX := g++
+	else
+		CXX := clang++
+	endif
+
+	CLI := gnu
+endif
+
+ifeq ($(CLI),msvc)
+	OBJ_EXT := .obj
+	LIB_EXT := .lib
+	INC_FLAG := /I
+	SYS_INC_FLAG := /external:W0 /external:I
+	D_FLAG := /D
+
+	CL_HELP := $(shell $(CXX) /? <NUL 2>&1)
+	ifneq ($(findstring c++23|,$(CL_HELP)),)
+		CXXFLAGS := /std:c++23
+	else ifneq ($(findstring c++23preview,$(CL_HELP)),)
+		CXXFLAGS := /std:c++23preview
+	else
+		CXXFLAGS := /std:c++latest
+	endif
+
+	ifeq ($(CXX),cl)
+		CXXFLAGS += /Zc:preprocessor /wd4702
+		ARCHIVER := lib
+		DEPFLAGS :=
+	else
+		ARCHIVER := llvm-lib
+		DEPFLAGS := /clang:-MMD /clang:-MP /clang:-MF /clang:$(@:.obj=.d)
+	endif
+
+	CXXFLAGS += /W4 /EHsc /nologo /utf-8
+	CPPFLAGS := /Isrc/libzwang
+	LDFLAGS :=
+
+	ifeq ($(BUILD_TYPE),debug)
+		CXXFLAGS += /Od /Z7
+		LDFLAGS += /DEBUG
+	else
+		CXXFLAGS += /O2 /DNDEBUG
+	endif
+
+	COMPILE = $(CXX) $(CPPFLAGS) $(CXXFLAGS) $(DEPFLAGS) /c $< /Fo$@
+	ARCHIVE = $(ARCHIVER) /nologo /out:$@ $^
+	LINK = $(CXX) $^ /Fe$@ /link $(LDFLAGS)
+	COMPILE_M = $(CXX) $(CPPFLAGS) $(CXXFLAGS) $(DEPFLAGS) /c $$< /Fo$$@
+else
+	OBJ_EXT := .o
+	LIB_EXT := .a
+	INC_FLAG := -I
+	SYS_INC_FLAG = -isystem
+	D_FLAG := -D
+
+	ifeq ($(CXX),clang++)
+		ARCHIVER := llvm-ar
+	else
+		ARCHIVER := ar
+	endif
+
+	CXXFLAGS := -std=c++23 -Wall -Wextra -Wpedantic
+	CPPFLAGS := -Isrc/libzwang
+	LDFLAGS := $(if $(filter 1,$(IS_WINDOWS)),-static,-ldl -lpthread)
+	DEPFLAGS := -MMD -MP
+
+	ifeq ($(BUILD_TYPE),debug)
+		CXXFLAGS += -O0 -ggdb
+	else
+		CXXFLAGS += -O2 -DNDEBUG
+	endif
+
+	COMPILE = $(CXX) $(CPPFLAGS) $(CXXFLAGS) $(DEPFLAGS) -c $< -o $@
+	ARCHIVE = $(ARCHIVER) rcs $@ $^
+	LINK = $(CXX) $^ -o $@ $(LDFLAGS)
+	COMPILE_M = $(CXX) $(CPPFLAGS) $(CXXFLAGS) $(DEPFLAGS) -c $$< -o $$@
+endif
+
+LIBZWANG_DIRS = src/libzwang/source \
 		   src/libzwang/util \
 		   src/libzwang/lexer \
 		   src/libzwang/diag \
@@ -141,125 +176,112 @@ SRC_DIRS = src/libzwang/source \
 		   src/libzwang/codegen/c \
 		   src/libzwang/backend/libtcc
 
-TEST_DIRS = tests \
+LIBZWANG_TESTS_DIRS = tests \
 			tests/unit
 
-SRC = $(foreach directory,$(SRC_DIRS),$(wildcard $(directory)/*.cxx))
-OBJ = $(patsubst %.cxx,$(BUILD_DIR)/%$(OBJ_EXT),$(SRC))
+LIBZWANG_SRC := $(foreach directory,$(LIBZWANG_DIRS),$(wildcard $(directory)/*.cxx))
+LIBZWANG_OBJ := $(patsubst %.cxx,$(BUILD_DIR)/%$(OBJ_EXT),$(LIBZWANG_SRC))
+LIBZWANG := $(BIN_DIR)/libzwang$(LIB_EXT)
 
-TEST_SRC = $(foreach directory,$(TEST_DIRS),$(wildcard $(directory)/*.cxx))
-TEST_OBJ = $(patsubst %.cxx,$(BUILD_DIR)/%$(OBJ_EXT),$(TEST_SRC))
+LIBZWANG_TESTS_SRC := $(foreach directory,$(LIBZWANG_TESTS_DIRS),$(wildcard $(directory)/*.cxx))
+LIBZWANG_TESTS_OBJ := $(patsubst %.cxx,$(BUILD_DIR)/%$(OBJ_EXT),$(LIBZWANG_TESTS_SRC))
+LIBZWANG_TESTS = $(BIN_DIR)/zwang_tests$(EXE_EXT)
 
-.DEFAULT_GOAL = all
-
-#########################
-# Flags
-#########################
-
-CPPFLAGS = $(addprefix -I,$(INCLUDE_DIRS))
-SYSCPPFLAGS = $(addprefix -isystem ,$(SYSINCLUDE_DIRS))
-CXXFLAGS = -std=c++23 \
-	-Wall \
-    -Wextra \
-    -Wpedantic
-
-CXXWFLAGS = -Wshadow \
-    -Wconversion \
-    -Wsign-conversion \
-    -Wimplicit-fallthrough \
-    -Wnon-virtual-dtor \
-    -Wold-style-cast \
-    -Wnull-dereference \
-    -Wdouble-promotion \
-    -Wformat=2 \
-    -Wswitch-enum
-
-ifeq ($(BUILD_TYPE),Debug)
-	CXXFLAGS += -O0 -g
-else ifeq ($(BUILD_TYPE),Release)
-	CXXFLAGS += -O2 -DNDEBUG
-else
-$(error Invalid build type: $(BUILD_TYPE), use 'Debug' or 'Release')
-endif
-
-FLAGS = $(CPPFLAGS) $(SYSCPPFLAGS) $(CXXFLAGS) $(CXXWFLAGS)
-
-#########################
-# Dependencies
-#########################
+ZWANGC_SRC := src/zwangc/main.cxx
+ZWANGC_OBJ := $(patsubst %.cxx,$(BUILD_DIR)/%$(OBJ_EXT),$(ZWANGC_SRC))
+ZWANGC = $(BIN_DIR)/zwangc$(EXE_EXT)
 
 -include third-party/fmtlib/Makefile
 -include third-party/libtcc/Makefile
 
-SYSINCLUDE_DIRS += $(FMT_INC)
-SYSINCLUDE_DIRS += $(TCC_SRC)
+CPPFLAGS += $(SYS_INC_FLAG)$(FMT_INC) $(SYS_INC_FLAG)$(TCC_INC)
+
+TCC_RUNTIME_STAMP := $(BIN_DIR)/.tcc-runtime
 
 #########################
 # Targets
 #########################
 
-LIBZWANG = $(BUILD_DIR)/libzwang$(LIB_EXT)
-ZWANGC = $(BIN_DIR)/zwangc$(EXEC_EXT)
-TESTS = $(BUILD_DIR)/run_tests$(EXEC_EXT)
+.DEFAULT_GOAL = all
 
 all: build
 
-build: $(LIBZWANG) $(ZWANGC) $(if $(filter ON,$(BUILD_TESTS)), test)
+build: $(LIBZWANG) $(ZWANGC) tcc-runtime $(if $(filter ON,$(BUILD_TESTS)), test)
 
-$(LIBZWANG): $(OBJ) $(FMT_OBJ) $(TCC_LIB)
+$(ZWANGC): $(ZWANGC_OBJ) $(LIBZWANG) $(LIBFMT) $(LIBTCC)
 	@$(call MKDIR,$(dir $@))
 	@echo [LD] $@
-	$(Q)$(AR) $(ARFLAGS)$@ $^
+	$(Q)$(LINK)
 
-$(ZWANGC): $(BUILD_DIR)/src/zwangc/main$(OBJ_EXT) $(LIBZWANG)
+$(LIBZWANG): $(LIBZWANG_OBJ)
 	@$(call MKDIR,$(dir $@))
-	@echo [CXX] $@
-	$(Q)$(CXX) $< -L$(BUILD_DIR) $(L_FLAG)libzwang$(LIB_EXT) -L$(TCC_SRC) $(L_FLAG)libtcc$(LIB_EXT) -ldl -lpthread -o $@
+	@echo [AR] $@
+	$(Q)$(ARCHIVE)
 
-$(BUILD_DIR)/src/zwangc/main$(OBJ_EXT): src/zwangc/main.cxx
-	@$(call MKDIR,$(dir $@))
-	@echo [CXX] $@
-	$(Q)$(CXX) $(FLAGS) -MMD -MP -c $< -o $@
+tcc-runtime: $(TCC_RUNTIME_STAMP)
+
+$(TCC_RUNTIME_STAMP): $(LIBTCC)
+	@$(call MKDIR,$(BIN_DIR)/include)
+	@$(call MKDIR,$(BIN_DIR)/lib)
+	@echo [zwang] Copying libtcc runtime to $(BIN_DIR)
+ifeq ($(IS_WINDOWS),1)
+	$(Q)$(call COPY,$(TCC_DLL),$(BIN_DIR)/)
+	$(Q)$(call COPY_DIR,$(TCC_RUNTIME)/include,$(BIN_DIR)/include)
+	$(Q)$(call COPY_DIR,$(TCC_RUNTIME)/lib,$(BIN_DIR)/lib)
+else
+	$(Q)$(call COPY,$(TCC_RUNTIME)/libtcc1.a,$(BIN_DIR))
+	$(Q)$(call COPY_DIR,$(TCC_RUNTIME)/include,$(BIN_DIR)/include)
+endif
+	$(Q)$(call TOUCH,$@)
+
+package: build
+	@$(call MKDIR,$(BIN_DIR)/licenses)
+	$(Q)$(call COPY,LICENSE.txt,$(BIN_DIR)/LICENSE.txt)
+	$(Q)$(call COPY,$(FMT_DIR)/LICENSE,$(BIN_DIR)/licenses/LICENSE-fmt.txt)
+	$(Q)$(call COPY,third-party/doctest/LICENSE.txt,$(BIN_DIR)/licenses/LICENSE-doctest.txt)
+	$(Q)$(call COPY,$(TCC_DIR)/COPYING,$(BIN_DIR)/licenses/LICENSE-tinycc.txt)
 
 ifeq ($(BUILD_TESTS),ON)
-test: $(TESTS)
-	@$(TESTS)
+test: $(LIBZWANG_TESTS) tcc-runtime
+	@$(LIBZWANG_TESTS)
 
-test-update: $(TESTS)
-	@$(TESTS) --update
+test-update: $(LIBZWANG_TESTS) tcc-runtime
+	@$(LIBZWANG_TESTS) --update
 
-$(TESTS): $(TEST_OBJ) $(LIBZWANG)
+$(LIBZWANG_TESTS): $(LIBZWANG_TESTS_OBJ) $(LIBZWANG) $(LIBFMT) $(LIBTCC)
 	@$(call MKDIR,$(dir $@))
-	@echo [CXX] $@
-	$(Q)$(CXX) -L$(BUILD_DIR) $(L_FLAG)libzwang$(LIB_EXT) $^ -o $@
+	@echo [LD] $@
+	$(Q)$(LINK)
 endif
 
 #########################
 # Compilation rules
 #########################
 
-define COMPILE_SOURCES
-$(BUILD_DIR)/$(1)/%$(OBJ_EXT): $(1)/%.cxx $(TCC_LIB) | $(FMT_SRC)
+$(BUILD_DIR)/src/zwangc/%$(OBJ_EXT): src/zwangc/%.cxx
+	@$(call MKDIR,$(dir $@))
+	@echo [CXX] $@
+	$(Q)$(COMPILE)
+
+define COMPILE_LIBZWANG_SRC
+$(BUILD_DIR)/$(1)/%$(OBJ_EXT): $(1)/%.cxx
 	@$(call MKDIR,$$(dir $$@))
 	@echo [CXX] $$@
-	$(Q)$(CXX) $(FLAGS) $(2) -MMD -MP -c $$< -o $$@
+	$(Q)$(COMPILE_M)
 endef
 
-define COMPILE_RULE
-$(BUILD_DIR)/$(1)/%$(OBJ_EXT): $(1)/%.cxx | $(FMT_SRC) $(TCC_SRC)
-	@$(call MKDIR,$$(dir $$@))
-	@echo [CXX] $$@
-	$(Q)$(CXX) $(FLAGS) $(2) -MMD -MP -c $$< -o $$@
-endef
+$(foreach directory,$(LIBZWANG_DIRS),$(eval $(call COMPILE_LIBZWANG_SRC,$(directory))))
 
-$(foreach directory,$(SRC_DIRS),$(eval $(call COMPILE_SOURCES,$(directory),-DTCC_RUNTIME_DIR='"$(abspath $(TCC_SRC))"')))
-$(foreach directory,$(TEST_DIRS),$(eval $(call COMPILE_RULE,$(directory),-Ithird-party/doctest -DGOLDEN_TESTS=\"$(abspath tests)/golden\")))
+CPPFLAGS += $(INC_FLAG)third-party/doctest $(D_FLAG)GOLDEN_TESTS=\"$(abspath tests)/golden\"
+$(foreach directory,$(LIBZWANG_TESTS_DIRS),$(eval $(call COMPILE_LIBZWANG_SRC,$(directory))))
+
+$(LIBZWANG_OBJ) $(ZWANGC_OBJ) $(LIBZWANG_TESTS_OBJ): | $(FMT_DIR)/include/fmt/core.h $(TCC_INC)/libtcc.h
 
 #########################
 # DEP files
 #########################
 
-DEP_FILES := $(OBJ:$(OBJ_EXT)=.d) $(BUILD_DIR)/src/zwangc/main.d
+DEP_FILES := $(LIBZWANG_OBJ:$(OBJ_EXT)=.d) $(ZWANGC_OBJ:$(OBJ_EXT)=.d) $(LIBZWANG_TESTS_OBJ:$(OBJ_EXT)=.d)
 -include $(DEP_FILES)
 
 #########################
@@ -267,13 +289,20 @@ DEP_FILES := $(OBJ:$(OBJ_EXT)=.d) $(BUILD_DIR)/src/zwangc/main.d
 #########################
 
 clean: fmt-clean
-	$(call RD,$(BUILD_WD))
+	$(call RD,$(BUILD_DIR))
 	$(call RD,$(BIN_DIR))
 
-clean-all: clean fmt-clean-all
-
 info:
-	@echo $(TEST_DIRS)
-	@echo $(TEST_SRC)
+	@echo BIN_DIR = $(BIN_DIR)
+	@echo BUILD_TYPE = $(BUILD_TYPE)
+	@echo BUILD_DIR = $(BUILD_DIR)
+	@echo EXE_EXT = $(EXE_EXT)
+	@echo OBJECT_EXT = $(OBJ_EXT)
+	@echo LIB_EXT = $(LIB_EXT)
+	@echo CXX = $(CXX)
+	@echo CXXFLAGS = $(CXXFLAGS)
+	@echo CPPFLAGS = $(CPPFLAGS)
+	@echo ARCHIVER = $(ARCHIVER)
+	@echo LDFLAGS = $(LDFLAGS)
 
-.PHONY: all clean build test test-update clean-all info
+.PHONY: all info build test test-update tcc-runtime clean package

@@ -38,5 +38,5 @@
 /bin/
 
 third-party/fmtlib/*
-third-party/libtcc/tinycc
+third-party/libtcc/tcc
 !third-party/fmtlib/Makefile

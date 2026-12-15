@@ -44,8 +44,8 @@ namespace fs = std::filesystem;
 namespace golden {
 struct test {
   string stem;
-  path filename;
-  path path;
+  class path filename;
+  class path path;
 };
 
 [[nodiscard]]

@@ -15,16 +15,38 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-TCC_ROOT := $(patsubst %/,%,$(dir $(lastword $(MAKEFILE_LIST))))
+TCC_DIR := third-party/libtcc/tcc
+TCC_INC := $(TCC_DIR)/inc
 
-TCC_SRC := $(TCC_ROOT)/tinycc
-TCC_LIB := $(TCC_SRC)/libtcc.a
+ifeq ($(CXX),clang-cl)
+	LIBTCC_C := clang
+else
+	LIBTCC_C := cl
+endif
 
-$(TCC_SRC):
-	@echo [zwang] Downloading 'libtcc'..)
-	$(Q)$(call IF_NOT_EXIST,$@/tccgen.c,git clone --depth=1 https://repo.or.cz/tinycc.git $(TCC_SRC))
+ifeq ($(IS_WINDOWS),1)
+	TCC_RUNTIME := $(TCC_DIR)/win32
+	TCC_LIB := $(TCC_DIR)/win32/libtcc.lib
+	TCC_DLL := $(TCC_DIR)/win32/libtcc.dll
+	LIBTCC := $(TCC_LIB)
+	LIBTCC_BUILD := cd $(subst /,\,$(TCC_DIR))\win32 && build-tcc.bat -c $(LIBTCC_C) && $(ARCHIVER) /nologo /def:libtcc\libtcc.def /out:libtcc.lib /machine:x64
+else
+	TCC_RUNTIME := $(TCC_DIR)
+	TCC_LIB := $(TCC_DIR)/libtcc.a
+	TCC_DLL :=
+	LIBTCC := $(TCC_LIB)
+	LIBTCC_BUILD := cd $(TCC_DIR) && ./configure && $(MAKE) libtcc.a libtcc1.a
+endif
 
-$(TCC_LIB): $(TCC_SRC)
-	$(Q)cd $(TCC_SRC) && ./configure && $(MAKE) libtcc.a libtcc1.a
+$(TCC_DIR)/libtcc.h:
+	@echo [zwang] Downloading 'libtcc'...
+	@$(call IF_NOT_EXISTS,$(TCC_DIR)/libtcc.h,git clone --depth 1 -b mob https://repo.or.cz/tinycc.git $(TCC_DIR))
 
+$(TCC_INC)/libtcc.h: $(TCC_DIR)/libtcc.h
+	@$(call MKDIR,$(TCC_INC))
+	$(Q)$(call COPY,$<,$@)
+
+$(LIBTCC): $(TCC_DIR)/libtcc.h
+	@$(call MKDIR,$(TCC_INC))
+	$(LIBTCC_BUILD)
 

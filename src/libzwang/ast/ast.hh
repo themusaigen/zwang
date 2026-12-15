@@ -58,7 +58,7 @@ struct node_traits<untyped> {
 template <>
 struct node_traits<typed> {
   struct base {
-    type* type{nullptr};
+    struct type* type{nullptr};
   };
 
   using number_t = i64;
