@@ -25,7 +25,30 @@ using namespace zwang;
 using namespace zwang::ast;
 
 [[nodiscard]]
-auto printer::print(number_literal<untyped>* node) -> string {
+auto printer::print(untyped_node* node) -> string {
+  return visit(node, [this](auto* node) -> string { return accept(node); });
+}
+
+[[nodiscard]]
+auto printer::print(typed_node* node) -> string {
+  return visit(node, [this](auto* node) -> string { return accept(node); });
+}
+
+[[nodiscard]]
+auto printer::accept(untyped_error_node* node) -> string {
+  return fmt::format(
+      "{} [{}..{})", to_string(node->kind), node->loc.start, node->loc.end);
+}
+
+[[nodiscard]]
+auto printer::accept(typed_error_node* node) -> string {
+  return fmt::format("{} [{}..{}) <error type>",
+                     to_string(node->kind),
+                     node->loc.start,
+                     node->loc.end);
+}
+[[nodiscard]]
+auto printer::accept(untyped_number_literal* node) -> string {
   return fmt::format("{} [{}..{}) {:?}",
                      to_string(node->kind),
                      node->loc.start,
@@ -34,10 +57,11 @@ auto printer::print(number_literal<untyped>* node) -> string {
 }
 
 [[nodiscard]]
-auto printer::print(number_literal<typed>* node) -> string {
-  return fmt::format("{} [{}..{}) {}",
+auto printer::accept(typed_number_literal* node) -> string {
+  return fmt::format("{} [{}..{}) {} {}",
                      to_string(node->kind),
                      node->loc.start,
                      node->loc.end,
-                     node->value);
+                     node->value,
+                     to_string(node->type));
 }

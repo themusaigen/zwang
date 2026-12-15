@@ -25,6 +25,8 @@
 
 #include <ast/node_kind.hh>
 
+#include <sema/type.hh>
+
 #include <source/span.hh>
 
 #define ZWANG_DEFINE_CLASSOF(Kind)                                             \
@@ -56,7 +58,7 @@ struct node_traits<untyped> {
 template <>
 struct node_traits<typed> {
   struct base {
-    void* type{nullptr};
+    type* type{nullptr};
   };
 
   using number_t = i64;

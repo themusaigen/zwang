@@ -136,7 +136,8 @@ SRC_DIRS = src/libzwang/source \
 		   src/libzwang/diag/emitters \
 		   src/libzwang/ast \
 		   src/libzwang/ast/visitors \
-		   src/libzwang/parser
+		   src/libzwang/parser \
+		   src/libzwang/sema
 
 TEST_DIRS = tests \
 			tests/unit
