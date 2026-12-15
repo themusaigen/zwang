@@ -30,7 +30,7 @@ auto printer::print(node* node) -> string {
 }
 
 [[nodiscard]]
-auto printer::print(error* node) -> string {
+auto printer::print(error_node* node) -> string {
   return fmt::format(
       "{} [{}..{})", to_string(node->kind), node->loc.start, node->loc.end);
 }

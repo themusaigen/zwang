@@ -32,7 +32,7 @@ auto parser::parse_program() -> node* {
 [[nodiscard]]
 auto parser::parse_primary() -> node* {
   if (m_stream.match(token_group::number)) {
-    number_literal* literal = new number_literal();
+    auto* literal = ast_arena::alloc<number_literal>();
     literal->value = std::strtoll(m_stream.peek(-1).data.data(), nullptr, 10);
     literal->kind = node_kind::number;
     literal->loc = m_stream.peek(-1).loc;

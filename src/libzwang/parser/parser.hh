@@ -24,6 +24,7 @@
 #include <core/types/string.hh>
 #include <core/types/vector.hh>
 #include <lexer/token.hh>
+#include <memory/ast_arena.hh>
 #include <source/span.hh>
 #include <util/tokenstream.hh>
 
@@ -60,7 +61,7 @@ private:
 
   [[nodiscard]]
   auto report(string message) -> ast::node* {
-    ast::node* node = new ast::error();
+    auto* node = ast_arena::alloc<ast::error_node>();
 
     node->kind = ast::node_kind::error;
     node->loc = m_stream.peek().loc;

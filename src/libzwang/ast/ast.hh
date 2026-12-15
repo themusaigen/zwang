@@ -73,7 +73,7 @@ struct literal : expression {
 struct statement : node {};
 struct declaration : node {};
 
-struct error : node {
+struct error_node : node {
   ZWANG_DEFINE_CLASSOF(node_kind::error)
 };
 
@@ -91,7 +91,7 @@ auto visit(node* node, F&& visitor) {
     return std::forward<F>(visitor)(node->as<Type>())
 
   switch (node->kind) {
-    ZWANG_HANDLE_CASE(node_kind::error, error);
+    ZWANG_HANDLE_CASE(node_kind::error, error_node);
     ZWANG_HANDLE_CASE(node_kind::number, number_literal);
   default:
     UNREACHABLE("visit(node*, F&&)");

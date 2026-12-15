@@ -35,7 +35,7 @@ public:
 
 private:
   [[nodiscard]]
-  auto print(error* node) -> string;
+  auto print(error_node* node) -> string;
 
   [[nodiscard]]
   auto print(number_literal* node) -> string;
