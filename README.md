@@ -42,7 +42,7 @@ Requirements:
 |mingw|Supported (maybe) & Untested|
 
 
-> [!INFO]
+> [!NOTE]
 > `Supported & tested` means that I compiled `zwang` using this compiler, but it doesn’t mean that I always compile using it and check the compilation status. (Focus on the most commonly used compilers: g++/clang++ Linux)
 
 ```bash
