@@ -138,7 +138,8 @@ SRC_DIRS = src/libzwang/source \
 		   src/libzwang/ast/visitors \
 		   src/libzwang/parser \
 		   src/libzwang/sema \
-		   src/libzwang/codegen/c
+		   src/libzwang/codegen/c \
+		   src/libzwang/backend/libtcc
 
 TEST_DIRS = tests \
 			tests/unit
@@ -188,8 +189,10 @@ FLAGS = $(CPPFLAGS) $(SYSCPPFLAGS) $(CXXFLAGS) $(CXXWFLAGS)
 #########################
 
 -include third-party/fmtlib/Makefile
+-include third-party/libtcc/Makefile
 
 SYSINCLUDE_DIRS += $(FMT_INC)
+SYSINCLUDE_DIRS += $(TCC_SRC)
 
 #########################
 # Targets
@@ -203,7 +206,7 @@ all: build
 
 build: $(LIBZWANG) $(ZWANGC) $(if $(filter ON,$(BUILD_TESTS)), test)
 
-$(LIBZWANG): $(OBJ) $(FMT_OBJ)
+$(LIBZWANG): $(OBJ) $(FMT_OBJ) $(TCC_LIB)
 	@$(call MKDIR,$(dir $@))
 	@echo [LD] $@
 	$(Q)$(AR) $(ARFLAGS)$@ $^
@@ -211,7 +214,7 @@ $(LIBZWANG): $(OBJ) $(FMT_OBJ)
 $(ZWANGC): $(BUILD_DIR)/src/zwangc/main$(OBJ_EXT) $(LIBZWANG)
 	@$(call MKDIR,$(dir $@))
 	@echo [CXX] $@
-	$(Q)$(CXX) $< -L$(BUILD_DIR) $(L_FLAG)libzwang$(LIB_EXT) -o $@
+	$(Q)$(CXX) $< -L$(BUILD_DIR) $(L_FLAG)libzwang$(LIB_EXT) -L$(TCC_SRC) $(L_FLAG)libtcc$(LIB_EXT) -ldl -lpthread -o $@
 
 $(BUILD_DIR)/src/zwangc/main$(OBJ_EXT): src/zwangc/main.cxx
 	@$(call MKDIR,$(dir $@))
@@ -235,14 +238,21 @@ endif
 # Compilation rules
 #########################
 
-define COMPILE_RULE
-$(BUILD_DIR)/$(1)/%$(OBJ_EXT): $(1)/%.cxx | $(FMT_SRC)
+define COMPILE_SOURCES
+$(BUILD_DIR)/$(1)/%$(OBJ_EXT): $(1)/%.cxx $(TCC_LIB) | $(FMT_SRC)
 	@$(call MKDIR,$$(dir $$@))
 	@echo [CXX] $$@
 	$(Q)$(CXX) $(FLAGS) $(2) -MMD -MP -c $$< -o $$@
 endef
 
-$(foreach directory,$(SRC_DIRS),$(eval $(call COMPILE_RULE,$(directory))))
+define COMPILE_RULE
+$(BUILD_DIR)/$(1)/%$(OBJ_EXT): $(1)/%.cxx | $(FMT_SRC) $(TCC_SRC)
+	@$(call MKDIR,$$(dir $$@))
+	@echo [CXX] $$@
+	$(Q)$(CXX) $(FLAGS) $(2) -MMD -MP -c $$< -o $$@
+endef
+
+$(foreach directory,$(SRC_DIRS),$(eval $(call COMPILE_SOURCES,$(directory),-DTCC_RUNTIME_DIR='"$(abspath $(TCC_SRC))"')))
 $(foreach directory,$(TEST_DIRS),$(eval $(call COMPILE_RULE,$(directory),-Ithird-party/doctest -DGOLDEN_TESTS=\"$(abspath tests)/golden\")))
 
 #########################

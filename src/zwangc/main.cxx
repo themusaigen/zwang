@@ -17,12 +17,17 @@
  * limitations under the License.
  */
 
+#include <backend/libtcc/tcc.hh>
+#include <codegen/c/generator.hh>
+#include <core/types/filesystem.hh>
 #include <core/types/primitives.hh>
 #include <core/types/string.hh>
 #include <diag/emitters/stderr.hh>
 #include <diag/engine.hh>
 #include <lexer/lexer.hh>
 #include <lexer/token_dumper.hh>
+#include <parser/parser.hh>
+#include <sema/sema.hh>
 #include <source/manager.hh>
 
 #include <fmt/base.h>
@@ -32,6 +37,7 @@
 #include <sstream>
 
 using namespace zwang;
+using namespace zwang::backend;
 
 auto main(int argc, char** argv) -> int {
   if (argc != 2) {
@@ -49,7 +55,7 @@ auto main(int argc, char** argv) -> int {
       return 1;
     }
 
-    const vector<token> tokens = lexer::lex(
+    vector<token> tokens = lexer::lex(
         manager.content(file_id), [file_id, &diags](lexer::error error) {
           diags.report(diagnostic{.message = std::move(error.message),
                                   .info = {.file = file_id, .loc = error.loc}});
@@ -57,6 +63,30 @@ auto main(int argc, char** argv) -> int {
 
     if (diags.has_errors()) {
       diags.emit(stderr_emitter{});
+      return 1;
+    }
+
+    ast::untyped_node* untyped =
+        parser::parse(tokens, [file_id, &diags](parser::error error) {
+          diags.report(diagnostic{.message = std::move(error.message),
+                                  .info = {.file = file_id, .loc = error.loc}});
+        });
+
+    type_table tt{};
+
+    ast::typed_node* typed =
+        sema::analyze(untyped, &tt, [file_id, &diags](sema::error error) {
+          diags.report(diagnostic{.message = std::move(error.message),
+                                  .info = {.file = file_id, .loc = error.loc}});
+        });
+
+    if (diags.has_errors()) {
+      diags.emit(stderr_emitter{});
+      return 1;
+    }
+
+    if (!tcc::compile(c::generate(typed),
+                      fmt::format("{}", path{argv[1]}.stem().string()))) {
       return 1;
     }
   }
