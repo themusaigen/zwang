@@ -25,14 +25,14 @@ using namespace zwang;
 using namespace zwang::ast;
 
 [[nodiscard]]
-auto parser::parse_program() -> node* {
+auto parser::parse_program() -> untyped_node* {
   return parse_primary();
 }
 
 [[nodiscard]]
-auto parser::parse_primary() -> node* {
+auto parser::parse_primary() -> untyped_node* {
   if (m_stream.match(token_group::number)) {
-    auto* literal = ast_arena::alloc<number_literal>();
+    auto* literal = ast_arena::alloc<untyped_number_literal>();
     literal->kind = node_kind::number;
     literal->value = m_stream.peek(-1).data;
     literal->loc = m_stream.peek(-1).loc;
@@ -42,7 +42,8 @@ auto parser::parse_primary() -> node* {
   return report("expected primary expression");
 }
 
-auto parser::parse(vector<token> tokens, reporter_type reporter) -> ast::node* {
+auto parser::parse(vector<token> tokens, reporter_type reporter)
+    -> ast::untyped_node* {
   parser parser{std::move(tokens), reporter};
   return parser.parse_program();
 }

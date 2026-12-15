@@ -50,18 +50,18 @@ public:
       , m_reporter(reporter) {}
 
   [[nodiscard]]
-  auto parse_program() -> ast::node*;
+  auto parse_program() -> ast::untyped_node*;
 
   [[nodiscard]]
   static auto parse(vector<token> tokens, reporter_type reporter = nullptr)
-      -> ast::node*;
+      -> ast::untyped_node*;
 
 private:
-  [[nodiscard]] auto parse_primary() -> ast::node*;
+  [[nodiscard]] auto parse_primary() -> ast::untyped_node*;
 
   [[nodiscard]]
-  auto report(string message) -> ast::node* {
-    auto* node = ast_arena::alloc<ast::error_node>();
+  auto report(string message) -> ast::untyped_node* {
+    auto* node = ast_arena::alloc<ast::untyped_error_node>();
 
     node->kind = ast::node_kind::error;
     node->loc = m_stream.peek().loc;

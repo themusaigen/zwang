@@ -138,7 +138,7 @@ void update_tests(const vector<test>& tests) {
     }
 
     const vector<token> tokens = lexer::lex(manager.content(file_id));
-    ast::node* program = parser::parse(tokens);
+    ast::untyped_node* program = parser::parse(tokens);
 
     write_file(fmt::format("{}.tokens", test.stem), to_string(tokens));
     write_file(fmt::format("{}.ast", test.stem), to_string(program));
@@ -251,7 +251,7 @@ auto check_tests(const vector<test>& tests) -> int {
     bool fail{false};
 
     const vector<token> tokens = lexer::lex(manager.content(file_id));
-    ast::node* program = parser::parse(tokens);
+    ast::untyped_node* program = parser::parse(tokens);
 
     fail = check_file(fmt::format("{}.tokens", test.stem), to_string(tokens)) ||
            fail;

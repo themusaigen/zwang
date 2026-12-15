@@ -30,19 +30,30 @@ private:
   usz m_indent{};
 
 public:
+  template <typename Phase>
   [[nodiscard]]
-  auto print(node* node) -> string;
+  auto print(node<Phase>* node) -> string {
+    return visit(node, [this](auto* node) -> string { return print(node); });
+  }
 
 private:
+  template <typename Phase>
   [[nodiscard]]
-  auto print(error_node* node) -> string;
+  auto print(error_node<Phase>* node) -> string {
+    return fmt::format(
+        "{} [{}..{})", to_string(node->kind), node->loc.start, node->loc.end);
+  }
 
   [[nodiscard]]
-  auto print(number_literal* node) -> string;
+  auto print(number_literal<untyped>* node) -> string;
+
+  [[nodiscard]]
+  auto print(number_literal<typed>* node) -> string;
 };
 
+template <typename Phase>
 [[nodiscard]]
-inline auto to_string(node* node) -> string {
+inline auto to_string(node<Phase>* node) -> string {
   printer printer{};
   return printer.print(node);
 }

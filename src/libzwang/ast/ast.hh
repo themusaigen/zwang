@@ -33,12 +33,36 @@
     return Kind;                                                               \
   }                                                                            \
                                                                                \
+  template <typename PhaseT>                                                   \
   [[nodiscard]]                                                                \
-  static auto classof(node* node) -> bool {                                    \
+  static auto classof(node<PhaseT>* node) -> bool {                            \
     return node->kind == classof();                                            \
   }
 
 namespace zwang::ast {
+struct typed {};
+struct untyped {};
+
+template <typename Phase>
+struct node_traits;
+
+template <>
+struct node_traits<untyped> {
+  struct base {};
+
+  using number_t = string_view;
+};
+
+template <>
+struct node_traits<typed> {
+  struct base {
+    void* type{nullptr};
+  };
+
+  using number_t = i64;
+};
+
+template <typename Phase>
 struct node {
   source_span loc{};
   node_kind kind{};
@@ -64,43 +88,52 @@ struct node {
   }
 };
 
-struct expression : node {};
+template <typename Phase>
+struct expression : node<Phase>, node_traits<Phase>::base {};
 
-template <typename T>
-struct literal : expression {
-  T value{};
-};
+template <typename Phase>
+struct statement : node<Phase> {};
+template <typename Phase>
+struct declaration : node<Phase> {};
 
-struct statement : node {};
-struct declaration : node {};
-
-struct error_node : node {
+template <typename Phase>
+struct error_node : expression<Phase> {
   ZWANG_DEFINE_CLASSOF(node_kind::error)
 };
 
-struct number_literal : literal<string_view> {
+template <typename Phase>
+struct number_literal : expression<Phase> {
+  node_traits<Phase>::number_t value{};
+
   ZWANG_DEFINE_CLASSOF(node_kind::number)
 };
 
-template <typename F>
+template <typename Phase, typename F>
 [[nodiscard]]
-auto visit(node* node, F&& visitor) {
+auto visit(node<Phase>* node, F&& visitor) {
   ASSERT(node != nullptr);
 
 #define ZWANG_HANDLE_CASE(Kind, Type)                                          \
   case Kind:                                                                   \
-    return std::forward<F>(visitor)(node->as<Type>())
+    return std::forward<F>(visitor)(node->template as<Type<Phase>>())
 
   switch (node->kind) {
     ZWANG_HANDLE_CASE(node_kind::error, error_node);
     ZWANG_HANDLE_CASE(node_kind::number, number_literal);
   default:
-    UNREACHABLE("visit(node*, F&&)");
+    UNREACHABLE("visit(node<Phase>*, F&&)");
   }
 
 #undef ZWANG_HANDLE_CASE
 }
 
+using untyped_node = node<untyped>;
+using untyped_error_node = error_node<untyped>;
+using untyped_number_literal = number_literal<untyped>;
+
+using typed_node = node<typed>;
+using typed_error_node = error_node<typed>;
+using typed_number_literal = number_literal<typed>;
 } // namespace zwang::ast
 
 #undef ZWANG_DEFINE_CLASSOF

@@ -25,19 +25,17 @@ using namespace zwang;
 using namespace zwang::ast;
 
 [[nodiscard]]
-auto printer::print(node* node) -> string {
-  return visit(node, [this](auto* node) -> string { return print(node); });
-}
-
-[[nodiscard]]
-auto printer::print(error_node* node) -> string {
-  return fmt::format(
-      "{} [{}..{})", to_string(node->kind), node->loc.start, node->loc.end);
-}
-
-[[nodiscard]]
-auto printer::print(number_literal* node) -> string {
+auto printer::print(number_literal<untyped>* node) -> string {
   return fmt::format("{} [{}..{}) {:?}",
+                     to_string(node->kind),
+                     node->loc.start,
+                     node->loc.end,
+                     node->value);
+}
+
+[[nodiscard]]
+auto printer::print(number_literal<typed>* node) -> string {
+  return fmt::format("{} [{}..{}) {}",
                      to_string(node->kind),
                      node->loc.start,
                      node->loc.end,
