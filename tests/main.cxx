@@ -21,6 +21,7 @@
 #include <doctest.h>
 
 #include <ast/visitors/printer.hh>
+#include <codegen/c/generator.hh>
 #include <core/types/filesystem.hh>
 #include <core/types/primitives.hh>
 #include <core/types/string.hh>
@@ -69,7 +70,7 @@ auto verify_tests(const vector<test>& tests) -> bool {
   bool need_update{false};
   path expected{path{GOLDEN_TESTS} / "expected"};
   for (const auto& test : tests) {
-    for (const auto& ext : {".tokens", ".ast", ".hir"}) {
+    for (const auto& ext : {".tokens", ".ast", ".hir", ".c"}) {
       if (!fs::exists(expected / fmt::format("{}{}", test.stem, ext))) {
         fmt::println(stderr,
                      "{}: missing '{}' file for '{}' test.",
@@ -138,14 +139,22 @@ void update_tests(const vector<test>& tests) {
       continue;
     }
 
-    const vector<token> tokens = lexer::lex(manager.content(file_id));
-    ast::untyped_node* untyped = parser::parse(tokens);
+    bool has_errors{false};
+
+    vector<token> tokens =
+        lexer::lex(manager.content(file_id),
+                   [&has_errors](auto&&...) { has_errors = true; });
+    ast::untyped_node* untyped =
+        parser::parse(tokens, [&has_errors](auto&&...) { has_errors = true; });
     type_table tt{};
-    ast::typed_node* typed = sema::analyze(untyped, &tt);
+    ast::typed_node* typed = sema::analyze(
+        untyped, &tt, [&has_errors](auto&&...) { has_errors = true; });
 
     write_file(fmt::format("{}.tokens", test.stem), to_string(tokens));
     write_file(fmt::format("{}.ast", test.stem), to_string(untyped));
     write_file(fmt::format("{}.hir", test.stem), to_string(typed));
+    write_file(fmt::format("{}.c", test.stem),
+               has_errors ? "// No C code due to errors" : c::generate(typed));
   }
 }
 
@@ -253,11 +262,16 @@ auto check_tests(const vector<test>& tests) -> int {
     }
 
     bool fail{false};
+    bool has_errors{false};
 
-    const vector<token> tokens = lexer::lex(manager.content(file_id));
-    ast::untyped_node* untyped = parser::parse(tokens);
+    vector<token> tokens =
+        lexer::lex(manager.content(file_id),
+                   [&has_errors](auto&&...) { has_errors = true; });
+    ast::untyped_node* untyped =
+        parser::parse(tokens, [&has_errors](auto&&...) { has_errors = true; });
     type_table tt{};
-    ast::typed_node* typed = sema::analyze(untyped, &tt);
+    ast::typed_node* typed = sema::analyze(
+        untyped, &tt, [&has_errors](auto&&...) { has_errors = true; });
 
     fail = check_file(fmt::format("{}.tokens", test.stem), to_string(tokens)) ||
            fail;
@@ -265,6 +279,10 @@ auto check_tests(const vector<test>& tests) -> int {
            fail;
     fail =
         check_file(fmt::format("{}.hir", test.stem), to_string(typed)) || fail;
+    fail = check_file(fmt::format("{}.c", test.stem),
+                      has_errors ? "// No C code due to errors"
+                                 : c::generate(typed)) ||
+           fail;
 
     if (fail) {
       ++failed;

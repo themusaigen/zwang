@@ -26,9 +26,6 @@
 
 namespace zwang::ast {
 class printer {
-private:
-  usz m_indent{};
-
 public:
   [[nodiscard]]
   auto print(untyped_node* node) -> string;
