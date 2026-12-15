@@ -21,6 +21,7 @@
 
 #include <core/macro.hh>
 #include <core/types/primitives.hh>
+#include <core/types/string.hh>
 
 #include <ast/node_kind.hh>
 
@@ -77,7 +78,7 @@ struct error_node : node {
   ZWANG_DEFINE_CLASSOF(node_kind::error)
 };
 
-struct number_literal : literal<i64> {
+struct number_literal : literal<string_view> {
   ZWANG_DEFINE_CLASSOF(node_kind::number)
 };
 
