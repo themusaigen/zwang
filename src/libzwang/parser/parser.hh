@@ -57,6 +57,7 @@ public:
       -> ast::untyped_node*;
 
 private:
+  [[nodiscard]] auto parse_expression(usz precedence = 0) -> ast::untyped_node*;
   [[nodiscard]] auto parse_primary() -> ast::untyped_node*;
 
   [[nodiscard]]

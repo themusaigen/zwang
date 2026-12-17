@@ -42,14 +42,20 @@ auto generator::generate(typed_node* node) -> string {
 
 [[nodiscard]]
 auto generator::dispatch(typed_node* node) -> string {
-  return visit(node,
-               match{[this](typed_number_literal* node) -> string {
-                       return accept(node);
-                     },
-                     [](auto* node) -> string {
-                       TODO("dispatch(typed_node*), where node.kind is {}",
-                            to_string(node->kind));
-                     }});
+  return visit(node, [this](auto* node) { return accept(node); });
+}
+
+[[nodiscard]]
+auto generator::accept(ast::typed_error_node* node) -> string {
+  UNREACHABLE("got an error node in generator");
+}
+
+[[nodiscard]]
+auto generator::accept(typed_binary_expression* node) -> string {
+  return fmt::format("({} {} {})",
+                     dispatch(node->left),
+                     to_operator(node->op),
+                     dispatch(node->right));
 }
 
 [[nodiscard]]

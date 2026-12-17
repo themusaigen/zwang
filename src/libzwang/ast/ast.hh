@@ -19,14 +19,12 @@
 
 #pragma once
 
+#include <ast/node_kind.hh>
 #include <core/macro.hh>
 #include <core/types/primitives.hh>
 #include <core/types/string.hh>
-
-#include <ast/node_kind.hh>
-
+#include <lexer/token_kind.hh>
 #include <sema/type.hh>
-
 #include <source/span.hh>
 
 #define ZWANG_DEFINE_CLASSOF(Kind)                                             \
@@ -110,6 +108,17 @@ struct number_literal : expression<Phase> {
   ZWANG_DEFINE_CLASSOF(node_kind::number)
 };
 
+enum class operation_kind : u8 { none, add, sub, div, mul };
+
+template <typename Phase>
+struct binary_expression : expression<Phase> {
+  node<Phase>* left{nullptr};
+  node<Phase>* right{nullptr};
+  operation_kind op{operation_kind::none};
+
+  ZWANG_DEFINE_CLASSOF(node_kind::binary)
+};
+
 template <typename Phase, typename F>
 [[nodiscard]]
 auto visit(node<Phase>* node, F&& visitor) {
@@ -122,6 +131,7 @@ auto visit(node<Phase>* node, F&& visitor) {
   switch (node->kind) {
     ZWANG_HANDLE_CASE(node_kind::error, error_node);
     ZWANG_HANDLE_CASE(node_kind::number, number_literal);
+    ZWANG_HANDLE_CASE(node_kind::binary, binary_expression);
   default:
     UNREACHABLE("visit(node<Phase>*, F&&)");
   }
@@ -129,13 +139,26 @@ auto visit(node<Phase>* node, F&& visitor) {
 #undef ZWANG_HANDLE_CASE
 }
 
+[[nodiscard]]
+auto to_string(operation_kind kind) -> string;
+
+[[nodiscard]]
+auto to_operator(operation_kind kind) -> string;
+
+[[nodiscard]]
+auto to_operation_kind(token_kind kind) -> operation_kind;
+} // namespace zwang::ast
+
+namespace zwang::ast {
 using untyped_node = node<untyped>;
 using untyped_error_node = error_node<untyped>;
 using untyped_number_literal = number_literal<untyped>;
+using untyped_binary_expression = binary_expression<untyped>;
 
 using typed_node = node<typed>;
 using typed_error_node = error_node<typed>;
 using typed_number_literal = number_literal<typed>;
+using typed_binary_expression = binary_expression<typed>;
 } // namespace zwang::ast
 
 #undef ZWANG_DEFINE_CLASSOF

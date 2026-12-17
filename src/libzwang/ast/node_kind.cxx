@@ -30,6 +30,8 @@ auto ast::to_string(node_kind kind) -> string {
     return "<error>";
   case node_kind::number:
     return "number";
+  case node_kind::binary:
+    return "binary";
   default:
     UNREACHABLE("to_string(node_kind)");
   }

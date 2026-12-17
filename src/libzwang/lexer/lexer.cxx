@@ -33,8 +33,8 @@ auto lexer::next() -> token {
       {"-", token_kind::minus},
       {"*", token_kind::asterisk},
       {"/", token_kind::slash},
-      {"(", token_kind::rparen},
-      {")", token_kind::lparen},
+      {"(", token_kind::lparen},
+      {")", token_kind::rparen},
   };
 
   constexpr auto max_symbol_len = 1U;

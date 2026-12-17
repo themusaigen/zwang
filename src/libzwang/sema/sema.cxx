@@ -48,6 +48,18 @@ auto sema::accept(untyped_number_literal* node) -> typed_node* {
 }
 
 [[nodiscard]]
+auto sema::accept(ast::untyped_binary_expression* node) -> ast::typed_node* {
+  auto* binary = hir_arena::alloc<typed_binary_expression>();
+  binary->kind = node->kind;
+  binary->op = node->op;
+  binary->left = analyze(node->left);
+  binary->right = analyze(node->right);
+  binary->type = tt->int32();
+  binary->loc = node->loc;
+  return binary;
+}
+
+[[nodiscard]]
 auto sema::analyze(untyped_node* node, type_table* tt, reporter_type reporter)
     -> typed_node* {
   return sema{tt, std::move(reporter)}.analyze(node);

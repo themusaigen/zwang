@@ -26,6 +26,9 @@
 
 namespace zwang::ast {
 class printer {
+private:
+  int indent_{};
+
 public:
   [[nodiscard]]
   auto print(untyped_node* node) -> string;
@@ -45,6 +48,28 @@ private:
 
   [[nodiscard]]
   auto accept(typed_number_literal* node) -> string;
+
+  [[nodiscard]]
+  auto accept(untyped_binary_expression* node) -> string;
+
+  [[nodiscard]]
+  auto accept(typed_binary_expression* node) -> string;
+
+private:
+  void push_indent() { indent_ += 2; }
+
+  void pop_indent() {
+    if (indent_ >= 2) {
+      indent_ -= 2;
+    }
+  }
+
+  template <typename... Args>
+  [[nodiscard]]
+  auto format(fmt::format_string<Args...> str, Args&&... args) -> string {
+    return fmt::format(
+        "{:>{}}{}", "", indent_, fmt::format(str, std::forward<Args>(args)...));
+  }
 };
 
 template <typename Phase>

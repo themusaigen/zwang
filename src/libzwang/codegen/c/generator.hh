@@ -33,7 +33,13 @@ private:
   auto dispatch(ast::typed_node* node) -> string;
 
   [[nodiscard]]
+  auto accept(ast::typed_error_node* node) -> string;
+
+  [[nodiscard]]
   auto accept(ast::typed_number_literal* node) -> string;
+
+  [[nodiscard]]
+  auto accept(ast::typed_binary_expression* node) -> string;
 };
 
 [[nodiscard]]

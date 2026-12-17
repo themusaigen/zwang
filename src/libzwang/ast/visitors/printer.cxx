@@ -19,6 +19,8 @@
 
 #include <ast/visitors/printer.hh>
 
+#include <lexer/token_dumper.hh>
+
 #include <fmt/base.h>
 
 using namespace zwang;
@@ -36,32 +38,69 @@ auto printer::print(typed_node* node) -> string {
 
 [[nodiscard]]
 auto printer::accept(untyped_error_node* node) -> string {
-  return fmt::format(
+  return format(
       "{} [{}..{})", to_string(node->kind), node->loc.start, node->loc.end);
 }
 
 [[nodiscard]]
 auto printer::accept(typed_error_node* node) -> string {
-  return fmt::format("{} [{}..{}) <error type>",
-                     to_string(node->kind),
-                     node->loc.start,
-                     node->loc.end);
+  return format("{} [{}..{}) <error type>",
+                to_string(node->kind),
+                node->loc.start,
+                node->loc.end);
 }
 [[nodiscard]]
 auto printer::accept(untyped_number_literal* node) -> string {
-  return fmt::format("{} [{}..{}) {:?}",
-                     to_string(node->kind),
-                     node->loc.start,
-                     node->loc.end,
-                     node->value);
+  return format("{} [{}..{}) {:?}",
+                to_string(node->kind),
+                node->loc.start,
+                node->loc.end,
+                node->value);
 }
 
 [[nodiscard]]
 auto printer::accept(typed_number_literal* node) -> string {
-  return fmt::format("{} [{}..{}) {} {}",
-                     to_string(node->kind),
-                     node->loc.start,
-                     node->loc.end,
-                     node->value,
-                     to_string(node->type));
+  return format("{} [{}..{}) {} {}",
+                to_string(node->kind),
+                node->loc.start,
+                node->loc.end,
+                node->value,
+                to_string(node->type));
+}
+
+[[nodiscard]]
+auto printer::accept(untyped_binary_expression* node) -> string {
+  string output;
+
+  output += format("{} [{}..{}) {}\n",
+                   to_string(node->kind),
+                   node->loc.start,
+                   node->loc.end,
+                   to_string(node->op));
+  push_indent();
+  {
+    output += print(node->left) + '\n';
+    output += print(node->right);
+  }
+  pop_indent();
+  return output;
+}
+
+[[nodiscard]]
+auto printer::accept(typed_binary_expression* node) -> string {
+  string output;
+
+  output += format("{} [{}..{}) {} {}\n",
+                   to_string(node->kind),
+                   node->loc.start,
+                   node->loc.end,
+                   to_string(node->op),
+                   to_string(node->type));
+  push_indent();
+  {
+    output += print(node->left) + '\n';
+    output += print(node->right);
+  }
+  pop_indent();
+  return output;
 }
