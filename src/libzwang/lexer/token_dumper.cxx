@@ -50,6 +50,18 @@ auto zwang::to_string(token_kind kind) -> string {
     return "<eof>";
   case token_kind::error:
     return "<error>";
+  case token_kind::plus:
+    return "plus";
+  case token_kind::minus:
+    return "minus";
+  case token_kind::asterisk:
+    return "asterisk";
+  case token_kind::slash:
+    return "slash";
+  case token_kind::rparen:
+    return "rparen";
+  case token_kind::lparen:
+    return "lparen";
   default:
     UNREACHABLE("to_string(token_kind)");
   }

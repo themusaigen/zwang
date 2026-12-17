@@ -20,12 +20,25 @@
 #include <fmt/format.h>
 #include <lexer/lexer.hh>
 
+#include <core/types/unordered_map.hh>
+
 #include <ctype.h>
 
 using namespace zwang;
 
 [[nodiscard]]
 auto lexer::next() -> token {
+  static unordered_map<string, token_kind> symbols = {
+      {"+", token_kind::plus},
+      {"-", token_kind::minus},
+      {"*", token_kind::asterisk},
+      {"/", token_kind::slash},
+      {"(", token_kind::rparen},
+      {")", token_kind::lparen},
+  };
+
+  constexpr auto max_symbol_len = 1U;
+
   m_stream.eat_while(isspace);
 
   if (m_stream.eof()) {
@@ -42,6 +55,30 @@ auto lexer::next() -> token {
                  .group = token_group::number,
                  .kind = token_kind::none,
                  .loc = loc(data)};
+  }
+
+  /**
+   * string: 2 + 2 (size = 5)
+   *           ^ (offset = 2)
+   * Stream don't advanced yet, so remaining = size - offset;
+   * But we need to match an symbol with max_symbol_len or smaller, so remaining
+   * = min(max_symbol_len, size - pos());
+   */
+
+  const string_view content = m_stream.content();
+  usz remaining = std::min<usz>(max_symbol_len, content.size() - pos());
+
+  if (remaining > 0) {
+    string_view str = content.substr(pos(), remaining);
+    if (auto it = symbols.find(string{str}); it != symbols.end()) {
+      m_stream.advance(remaining);
+      return token{.data = str,
+                   .group = token_group::symbol,
+                   .kind = it->second,
+                   .loc = loc(str)};
+    } else {
+      --remaining;
+    }
   }
 
   m_stream.advance();

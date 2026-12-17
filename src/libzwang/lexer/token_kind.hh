@@ -26,5 +26,12 @@ enum class token_kind : u8 {
   none,
   eof,
   error,
+
+  plus,     // +
+  minus,    // -
+  asterisk, // *
+  slash,    // /
+  rparen,   // (
+  lparen,   // )
 };
 }
