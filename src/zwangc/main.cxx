@@ -56,6 +56,7 @@ struct configuration {
   bool emit_hir{false};
   bool emit_c{false};
   bool emit_errors{false};
+  bool skip_compilation{false};
 };
 
 auto as_relative(const path& input) -> path {
@@ -121,6 +122,8 @@ auto main(int argc, char** argv) -> int {
       config.emit_c = true;
     } else if (arg == "--emit-errors") {
       config.emit_errors = true;
+    } else if (arg == "--skip-compilation") {
+      config.skip_compilation = true;
     } else {
       break;
     }
@@ -174,8 +177,12 @@ auto main(int argc, char** argv) -> int {
     }
   }
 
+  bool has_errors{false};
+
   /* Lexical errors */
   if (diags.has_errors()) {
+    has_errors = true;
+
     if (config.emit_errors) {
       path out_path{abs_path};
       out_path += ".tokens.errors";
@@ -191,9 +198,8 @@ auto main(int argc, char** argv) -> int {
       }
     } else {
       diags.emit(stream_emitter{});
+      return 1;
     }
-
-    return 1;
   }
 
   ast::untyped_node* untyped =
@@ -218,6 +224,8 @@ auto main(int argc, char** argv) -> int {
   }
 
   if (diags.has_errors() && config.emit_errors) {
+    has_errors = true;
+
     path out_path{abs_path};
     out_path += ".ast.errors";
 
@@ -230,8 +238,6 @@ auto main(int argc, char** argv) -> int {
                    "error: failed to open '{}'.",
                    as_relative(out_path).generic_string());
     }
-
-    return 1;
   }
 
   type_table tt{};
@@ -258,6 +264,7 @@ auto main(int argc, char** argv) -> int {
   }
 
   if (diags.has_errors()) {
+    has_errors = true;
 
     if (config.emit_errors) {
       path out_path{abs_path};
@@ -274,14 +281,24 @@ auto main(int argc, char** argv) -> int {
       }
     } else {
       diags.emit(stream_emitter{});
+      return 1;
     }
-
-    return 1;
   }
 
-  tcc tinycc{};
-  if (!tinycc.initialize()) {
-    fmt::println(stderr, "error: tcc: failed to initialize.");
+  if (config.emit_c && has_errors) {
+    path out_path{abs_path};
+    out_path += ".c";
+
+    std::ofstream file(out_path);
+    if (file.is_open()) {
+      file << "// No C code due to errors";
+      file.close();
+    } else {
+      fmt::println(stderr,
+                   "error: failed to open '{}'.",
+                   as_relative(out_path).generic_string());
+    }
+
     return 1;
   }
 
@@ -299,6 +316,16 @@ auto main(int argc, char** argv) -> int {
                    "error: failed to open '{}'.",
                    as_relative(out_path).generic_string());
     }
+  }
+
+  if (config.skip_compilation) {
+    return 0;
+  }
+
+  tcc tinycc{};
+  if (!tinycc.initialize()) {
+    fmt::println(stderr, "error: tcc: failed to initialize.");
+    return 1;
   }
 
   if (!tinycc.compile(c_code)) {

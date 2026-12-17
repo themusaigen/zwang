@@ -244,11 +244,13 @@ package: build
 ifeq ($(BUILD_TESTS),ON)
 test: $(LIBZWANG_TESTS) tcc-runtime
 	@$(LIBZWANG_TESTS)
+	@./golden.py
 
 test-update: $(LIBZWANG_TESTS) tcc-runtime
-	@$(LIBZWANG_TESTS) --update
+	@$(LIBZWANG_TESTS)
+	@./golden.py --update
 
-$(LIBZWANG_TESTS): $(LIBZWANG_TESTS_OBJ) $(LIBZWANG) $(LIBFMT) $(LIBTCC)
+$(LIBZWANG_TESTS): $(LIBZWANG_TESTS_OBJ) $(ZWANGC) $(LIBZWANG) $(LIBFMT) $(LIBTCC)
 	@$(call MKDIR,$(dir $@))
 	@echo [LD] $@
 	$(Q)$(LINK)
@@ -272,7 +274,7 @@ endef
 
 $(foreach directory,$(LIBZWANG_DIRS),$(eval $(call COMPILE_LIBZWANG_SRC,$(directory))))
 
-CPPFLAGS += $(INC_FLAG)third-party/doctest $(D_FLAG)GOLDEN_TESTS=\"$(abspath tests)/golden\"
+CPPFLAGS += $(INC_FLAG)third-party/doctest
 $(foreach directory,$(LIBZWANG_TESTS_DIRS),$(eval $(call COMPILE_LIBZWANG_SRC,$(directory))))
 
 $(LIBZWANG_OBJ) $(ZWANGC_OBJ) $(LIBZWANG_TESTS_OBJ): | $(FMT_DIR)/include/fmt/core.h $(TCC_INC)/libtcc.h
