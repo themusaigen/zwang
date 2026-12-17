@@ -17,14 +17,24 @@
  * limitations under the License.
  */
 
-#pragma once
+#include <diag/emitters/stream.hh>
 
-#include <diag/diagnostic.hh>
-#include <source/manager.hh>
+#include <fmt/base.h>
+#include <fmt/ostream.h>
 
-namespace zwang {
-class stderr_emitter {
-public:
-  void emit(const source_manager& manager, const diagnostic& diag) const;
-};
-} // namespace zwang
+#include <cstdio>
+#include <print>
+
+using namespace zwang;
+
+void stream_emitter::emit(const source_manager& manager,
+                          const diagnostic& diag) const {
+  source_location loc = manager.lookup(diag.info.file, diag.info.loc.start);
+
+  fmt::println(*stream_,
+               "{}:{}:{}: error: {}",
+               manager.filename(diag.info.file),
+               loc.line,
+               loc.column,
+               diag.message);
+}

@@ -24,7 +24,7 @@
 #include <core/types/primitives.hh>
 #include <core/types/string.hh>
 #include <core/types/vector.hh>
-#include <diag/emitters/stderr.hh>
+#include <diag/emitters/stream.hh>
 #include <diag/engine.hh>
 #include <lexer/lexer.hh>
 #include <lexer/token_dumper.hh>
@@ -174,8 +174,25 @@ auto main(int argc, char** argv) -> int {
     }
   }
 
+  /* Lexical errors */
   if (diags.has_errors()) {
-    diags.emit(stderr_emitter{});
+    if (config.emit_errors) {
+      path out_path{abs_path};
+      out_path += ".tokens.errors";
+
+      std::ofstream file(out_path);
+      if (file.is_open()) {
+        diags.emit(stream_emitter{file});
+        file.close();
+      } else {
+        fmt::println(stderr,
+                     "error: failed to open '{}'.",
+                     as_relative(out_path).generic_string());
+      }
+    } else {
+      diags.emit(stream_emitter{});
+    }
+
     return 1;
   }
 
@@ -198,6 +215,23 @@ auto main(int argc, char** argv) -> int {
                    "error: failed to open '{}'.",
                    as_relative(out_path).generic_string());
     }
+  }
+
+  if (diags.has_errors() && config.emit_errors) {
+    path out_path{abs_path};
+    out_path += ".ast.errors";
+
+    std::ofstream file(out_path);
+    if (file.is_open()) {
+      diags.emit(stream_emitter{file});
+      file.close();
+    } else {
+      fmt::println(stderr,
+                   "error: failed to open '{}'.",
+                   as_relative(out_path).generic_string());
+    }
+
+    return 1;
   }
 
   type_table tt{};
@@ -224,7 +258,24 @@ auto main(int argc, char** argv) -> int {
   }
 
   if (diags.has_errors()) {
-    diags.emit(stderr_emitter{});
+
+    if (config.emit_errors) {
+      path out_path{abs_path};
+      out_path += ".hir.errors";
+
+      std::ofstream file(out_path);
+      if (file.is_open()) {
+        diags.emit(stream_emitter{file});
+        file.close();
+      } else {
+        fmt::println(stderr,
+                     "error: failed to open '{}'.",
+                     as_relative(out_path).generic_string());
+      }
+    } else {
+      diags.emit(stream_emitter{});
+    }
+
     return 1;
   }
 
