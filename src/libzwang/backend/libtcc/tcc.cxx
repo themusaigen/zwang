@@ -25,32 +25,28 @@
 using namespace zwang;
 using namespace zwang::backend;
 
-extern "C" {
-#include <libtcc.h>
-}
-
-auto tcc::compile(const string& code, const string& output) -> bool {
-  TCCState* s = tcc_new();
-  if (s == nullptr) {
+[[nodiscard]]
+auto tcc::initialize(u32 output_type) -> bool {
+  state_ = tcc_new();
+  if (state_ == nullptr) {
     return false;
   }
 
-  tcc_set_lib_path(s, get_executable_dir().parent_path().string().c_str());
-  tcc_set_output_type(s, TCC_OUTPUT_EXE);
-  tcc_set_error_func(s, nullptr, [](void*, const char* message) {
+  tcc_set_lib_path(state_, get_executable_dir().parent_path().string().c_str());
+  tcc_set_output_type(state_, output_type);
+  tcc_set_error_func(state_, nullptr, [](void*, const char* message) {
     fmt::println(stderr, "{}", message);
   });
 
-  if (tcc_compile_string(s, code.c_str()) == -1) {
-    tcc_delete(s);
-    return false;
-  }
-
-  if (tcc_output_file(s, output.c_str()) == -1) {
-    tcc_delete(s);
-    return false;
-  }
-
-  tcc_delete(s);
   return true;
+}
+
+[[nodiscard]]
+auto tcc::compile(const string& code) -> bool {
+  return tcc_compile_string(state_, code.c_str()) != -1;
+}
+
+[[nodiscard]]
+auto tcc::output(const string& path) -> bool {
+  return tcc_output_file(state_, path.c_str()) != -1;
 }

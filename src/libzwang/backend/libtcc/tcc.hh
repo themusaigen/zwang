@@ -19,8 +19,31 @@
 
 #pragma once
 
+#include <core/types/primitives.hh>
 #include <core/types/string.hh>
 
-namespace zwang::backend::tcc {
-auto compile(const string& code, const string& output) -> bool;
-}
+#include <libtcc.h>
+
+namespace zwang::backend {
+class tcc {
+private:
+  TCCState* state_{nullptr};
+
+public:
+  tcc() = default;
+  ~tcc() {
+    if (state_ != nullptr) {
+      tcc_delete(state_);
+    }
+  }
+
+  [[nodiscard]]
+  auto initialize(u32 output_type = TCC_OUTPUT_EXE) -> bool;
+
+  [[nodiscard]]
+  auto compile(const string& code) -> bool;
+
+  [[nodiscard]]
+  auto output(const string& path) -> bool;
+};
+} // namespace zwang::backend

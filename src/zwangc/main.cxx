@@ -85,13 +85,28 @@ auto main(int argc, char** argv) -> int {
       return 1;
     }
 
+    tcc tinycc{};
+    if (!tinycc.initialize()) {
+      fmt::println(stderr, "error: tcc: failed to initialize.");
+      return 1;
+    }
+
+    if (!tinycc.compile(c::generate(typed))) {
+      fmt::println(
+          stderr, "error: tcc: failed to compile C code of '{}'", argv[1]);
+      return 1;
+    }
+
 #if _WIN32
-    if (!tcc::compile(c::generate(typed),
-                      fmt::format("{}.exe", path{argv[1]}.stem().string()))) {
+    const path output_path =
+        fmt::format("{}.exe", path{argv[1]}.stem().string());
 #else
-    if (!tcc::compile(c::generate(typed),
-                      fmt::format("{}", path{argv[1]}.stem().string()))) {
+    const path output_path = fmt::format("{}", path{argv[1]}.stem().string());
 #endif
+
+    if (!tinycc.output(output_path)) {
+      fmt::println("error: tcc: failed to output file '{}'",
+                   output_path.string());
       return 1;
     }
   }
