@@ -43,7 +43,7 @@ auto parser::parse_expression(usz precedence) -> untyped_node* {
   untyped_node* lhs = parse_primary();
 
   while (true) {
-    auto prec = precedences.find(m_stream.peek().kind);
+    auto prec = precedences.find(stream_.peek().kind);
     if (prec == precedences.end()) {
       break;
     }
@@ -52,11 +52,11 @@ auto parser::parse_expression(usz precedence) -> untyped_node* {
       break;
     }
 
-    m_stream.advance();
+    stream_.advance();
 
     auto* binary = ast_arena::alloc<untyped_binary_expression>();
     binary->kind = node_kind::binary;
-    binary->op = to_operation_kind(m_stream.peek(-1).kind);
+    binary->op = to_operation_kind(stream_.peek(-1).kind);
     binary->left = lhs;
     binary->right = parse_expression(prec->second.second);
     binary->loc = {.start = binary->left->loc.start,
@@ -70,17 +70,17 @@ auto parser::parse_expression(usz precedence) -> untyped_node* {
 
 [[nodiscard]]
 auto parser::parse_primary() -> untyped_node* {
-  if (m_stream.match(token_group::number)) {
+  if (stream_.match(token_group::number)) {
     auto* literal = ast_arena::alloc<untyped_number_literal>();
     literal->kind = node_kind::number;
-    literal->value = m_stream.peek(-1).data;
-    literal->loc = m_stream.peek(-1).loc;
+    literal->value = stream_.peek(-1).data;
+    literal->loc = stream_.peek(-1).loc;
     return literal;
   }
 
-  if (m_stream.match(token_kind::lparen)) {
+  if (stream_.match(token_kind::lparen)) {
     untyped_node* expr = parse_expression();
-    if (!m_stream.match(token_kind::rparen)) {
+    if (!stream_.match(token_kind::rparen)) {
       return report("expected ')'");
     }
     return expr;

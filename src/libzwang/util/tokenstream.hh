@@ -32,29 +32,29 @@
 namespace zwang {
 class tokenstream {
 private:
-  vector<token> m_tokens{};
-  usz m_offset{};
+  vector<token> tokens_{};
+  usz offset_{};
 
 public:
   tokenstream() noexcept = default;
   tokenstream(vector<token> tokens)
-      : m_tokens(std::move(tokens)) {}
+      : tokens_(std::move(tokens)) {}
 
   [[nodiscard]]
   auto eof() const noexcept -> bool {
-    return m_offset >= m_tokens.size();
+    return offset_ >= tokens_.size();
   }
 
   [[nodiscard]]
   auto peek(i64 offset = 0) const noexcept -> const token& {
-    ASSERT(!m_tokens.empty(), "expected at least <eof> token");
+    ASSERT(!tokens_.empty(), "expected at least <eof> token");
 
-    const i64 index{static_cast<i64>(m_offset) + offset};
-    if (index < 0 || index >= static_cast<i64>(m_tokens.size())) {
-      return m_tokens.back();
+    const i64 index{static_cast<i64>(offset_) + offset};
+    if (index < 0 || index >= static_cast<i64>(tokens_.size())) {
+      return tokens_.back();
     }
 
-    return m_tokens[static_cast<usz>(index)];
+    return tokens_[static_cast<usz>(index)];
   }
 
   [[nodiscard]]
@@ -64,7 +64,7 @@ public:
   }
 
   void advance(u32 tokens = 1) noexcept {
-    m_offset += std::min<usz>(tokens, m_tokens.size() - m_offset);
+    offset_ += std::min<usz>(tokens, tokens_.size() - offset_);
   }
 
   [[nodiscard]]

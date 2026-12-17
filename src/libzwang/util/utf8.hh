@@ -26,6 +26,7 @@ namespace zwang::utf8 {
 constexpr inline auto accept = 0;
 constexpr inline auto reject = 1;
 
+[[nodiscard]]
 auto decode(u8& state, char32_t& codep, u8 byte) noexcept -> u8;
 
 [[nodiscard]]

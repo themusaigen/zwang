@@ -55,6 +55,7 @@ constexpr array<u8, 400> utf8d = {
 };
 }
 
+[[nodiscard]]
 auto utf8::decode(u8& state, char32_t& codep, u8 byte) noexcept -> u8 {
   u32 type = utf8d[byte];
   codep = (state != utf8::accept) ? ((byte & 0x3FU) | (codep << 6))

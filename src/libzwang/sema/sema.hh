@@ -38,13 +38,13 @@ public:
   using reporter_type = function<void(error)>;
 
 private:
-  type_table* tt{nullptr};
-  reporter_type reporter{nullptr};
+  type_table* tt_{nullptr};
+  reporter_type reporter_{nullptr};
 
 public:
   sema(type_table* tt, reporter_type reporter = nullptr)
-      : tt(tt)
-      , reporter(std::move(reporter)) {}
+      : tt_(tt)
+      , reporter_(std::move(reporter)) {}
 
   [[nodiscard]]
   auto analyze(ast::untyped_node* node) -> ast::typed_node*;
@@ -68,11 +68,11 @@ private:
   auto report(string message, source_span loc) -> ast::typed_node* {
     auto* node = hir_arena::alloc<ast::typed_error_node>();
     node->kind = ast::node_kind::error;
-    node->type = tt->error();
+    node->type = tt_->error();
     node->loc = loc;
 
-    if (reporter) {
-      reporter(error{.message = std::move(message), .loc = loc});
+    if (reporter_) {
+      reporter_(error{.message = std::move(message), .loc = loc});
     }
 
     return node;

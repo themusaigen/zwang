@@ -39,18 +39,18 @@ auto lexer::next() -> token {
 
   constexpr auto max_symbol_len = 1U;
 
-  m_stream.eat_while(isspace);
+  stream_.eat_while(isspace);
 
-  if (m_stream.eof()) {
+  if (stream_.eof()) {
     return token{.data = "",
                  .group = token_group::none,
                  .kind = token_kind::eof,
                  .loc = loc()};
   }
 
-  u8 ch = m_stream.peek().value();
+  u8 ch = stream_.peek().value();
   if (std::isdigit(ch) != 0) {
-    string_view data = m_stream.collect_while(isdigit);
+    string_view data = stream_.collect_while(isdigit);
     return token{.data = data,
                  .group = token_group::number,
                  .kind = token_kind::none,
@@ -65,13 +65,13 @@ auto lexer::next() -> token {
    * = min(max_symbol_len, size - pos());
    */
 
-  const string_view content = m_stream.content();
+  const string_view content = stream_.content();
   usz remaining = std::min<usz>(max_symbol_len, content.size() - pos());
 
   if (remaining > 0) {
     string_view str = content.substr(pos(), remaining);
     if (auto it = symbols.find(string{str}); it != symbols.end()) {
-      m_stream.advance(remaining);
+      stream_.advance(remaining);
       return token{.data = str,
                    .group = token_group::symbol,
                    .kind = it->second,
@@ -81,8 +81,8 @@ auto lexer::next() -> token {
     }
   }
 
-  m_stream.advance();
-  return report(m_stream.content().substr(pos() - 1, 1),
+  stream_.advance();
+  return report(stream_.content().substr(pos() - 1, 1),
                 fmt::format("unknown character {:c}", ch));
 }
 

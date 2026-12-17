@@ -32,7 +32,7 @@ auto sema::analyze(untyped_node* node) -> typed_node* {
 auto sema::accept(untyped_error_node* node) -> typed_node* {
   auto* error = hir_arena::alloc<typed_error_node>();
   error->kind = node->kind;
-  error->type = tt->error();
+  error->type = tt_->error();
   error->loc = node->loc;
   return error;
 }
@@ -42,7 +42,7 @@ auto sema::accept(untyped_number_literal* node) -> typed_node* {
   auto* literal = hir_arena::alloc<typed_number_literal>();
   literal->kind = node->kind;
   literal->value = std::stoi(node->value.data());
-  literal->type = tt->int32();
+  literal->type = tt_->int32();
   literal->loc = node->loc;
   return literal;
 }
@@ -54,7 +54,7 @@ auto sema::accept(ast::untyped_binary_expression* node) -> ast::typed_node* {
   binary->op = node->op;
   binary->left = analyze(node->left);
   binary->right = analyze(node->right);
-  binary->type = tt->int32();
+  binary->type = tt_->int32();
   binary->loc = node->loc;
   return binary;
 }

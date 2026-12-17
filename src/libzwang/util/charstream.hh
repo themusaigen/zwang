@@ -34,41 +34,41 @@ struct decoded_char {
 
 class charstream {
 private:
-  string_view m_content{};
-  u32 m_offset{};
+  string_view content_{};
+  u32 offset_{};
 
 public:
   constexpr charstream() noexcept = default;
   constexpr charstream(string_view content) noexcept
-      : m_content(content) {}
+      : content_(content) {}
 
   [[nodiscard]]
   constexpr auto content() const noexcept -> string_view {
-    return m_content;
+    return content_;
   }
 
   [[nodiscard]]
   constexpr auto size() const noexcept -> usz {
-    return m_content.size();
+    return content_.size();
   }
 
   [[nodiscard]]
   constexpr auto offset() const noexcept -> u32 {
-    return m_offset;
+    return offset_;
   }
 
   [[nodiscard]]
   constexpr auto eof() const noexcept -> bool {
-    return m_offset >= m_content.size();
+    return offset_ >= content_.size();
   }
 
   [[nodiscard]]
   constexpr auto peek(u32 lookahead = 0) const noexcept -> maybe<u8> {
-    if ((m_offset + lookahead) >= m_content.size()) {
+    if ((offset_ + lookahead) >= content_.size()) {
       return nothing();
     }
 
-    return some(static_cast<u8>(m_content[m_offset + lookahead]));
+    return some(static_cast<u8>(content_[offset_ + lookahead]));
   }
 
   [[nodiscard]]
@@ -85,8 +85,8 @@ public:
   }
 
   constexpr void advance(u32 bytes = 1) noexcept {
-    m_offset +=
-        std::min<u32>(bytes, static_cast<u32>(m_content.size()) - m_offset);
+    offset_ +=
+        std::min<u32>(bytes, static_cast<u32>(content_.size()) - offset_);
   }
 
   template <typename Pred>
@@ -105,7 +105,7 @@ public:
 
       advance();
     }
-    return m_content.substr(start, end - start);
+    return content_.substr(start, end - start);
   }
 };
 } // namespace zwang

@@ -41,13 +41,13 @@ public:
   using reporter_type = function<void(error)>;
 
 private:
-  tokenstream m_stream{};
-  reporter_type m_reporter{nullptr};
+  tokenstream stream_{};
+  reporter_type reporter_{nullptr};
 
 public:
   parser(vector<token> tokens, reporter_type reporter = nullptr)
-      : m_stream(std::move(tokens))
-      , m_reporter(reporter) {}
+      : stream_(std::move(tokens))
+      , reporter_(reporter) {}
 
   [[nodiscard]]
   auto parse_program() -> ast::untyped_node*;
@@ -65,10 +65,10 @@ private:
     auto* node = ast_arena::alloc<ast::untyped_error_node>();
 
     node->kind = ast::node_kind::error;
-    node->loc = m_stream.peek().loc;
+    node->loc = stream_.peek().loc;
 
-    if (m_reporter != nullptr) {
-      m_reporter(error{.message = std::move(message), .loc = node->loc});
+    if (reporter_ != nullptr) {
+      reporter_(error{.message = std::move(message), .loc = node->loc});
     }
 
     return node;

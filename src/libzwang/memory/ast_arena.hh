@@ -27,13 +27,13 @@
 namespace zwang {
 class ast_arena {
 private:
-  static inline thread_local monotonic_buffer_resource m_arena{};
+  static inline thread_local monotonic_buffer_resource arena_{};
 
 public:
   template <typename T, typename... Args>
   [[nodiscard]]
   static auto alloc(Args&&... args) -> T* {
-    void* ptr = m_arena.allocate(sizeof(T), alignof(T));
+    void* ptr = arena_.allocate(sizeof(T), alignof(T));
     return std::construct_at(static_cast<T*>(ptr), std::forward<Args>(args)...);
   }
 };

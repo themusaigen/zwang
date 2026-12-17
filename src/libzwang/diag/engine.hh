@@ -36,25 +36,25 @@ concept Emitter =
 namespace zwang {
 class diagnostic_engine {
 private:
-  source_manager* m_manager{nullptr};
-  vector<diagnostic> m_diags;
+  source_manager* manager_{nullptr};
+  vector<diagnostic> diags_;
 
 public:
   diagnostic_engine(source_manager* manager)
-      : m_manager(manager) {}
+      : manager_(manager) {}
 
   [[nodiscard]]
   auto has_errors() const noexcept -> bool {
-    return !m_diags.empty();
+    return !diags_.empty();
   }
 
-  void report(diagnostic diag) { m_diags.push_back(std::move(diag)); }
+  void report(diagnostic diag) { diags_.push_back(std::move(diag)); }
 
   void emit(const concepts::Emitter auto& emitter) {
-    for (const diagnostic& diag : m_diags) {
-      emitter.emit(*m_manager, diag);
+    for (const diagnostic& diag : diags_) {
+      emitter.emit(*manager_, diag);
     }
-    m_diags.clear();
+    diags_.clear();
   }
 };
 } // namespace zwang

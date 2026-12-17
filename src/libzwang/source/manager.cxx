@@ -53,13 +53,10 @@ void build_line_starts(vector<u32>& line_starts, string_view content) {
 
 [[nodiscard]]
 auto source_manager::load(string filename, string content) -> u32 {
-  file new_file = {.id = static_cast<u32>(m_files.size()),
-                   .name = std::move(filename),
-                   .content = std::move(content)};
+  file new_file = {.name = std::move(filename), .content = std::move(content)};
   build_line_starts(new_file.line_starts, new_file.content);
-
-  m_files.push_back(std::move(new_file));
-  return new_file.id;
+  files_.push_back(std::move(new_file));
+  return files_.size() - 1;
 }
 
 [[nodiscard]]

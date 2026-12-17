@@ -27,22 +27,22 @@
 namespace zwang {
 class type_table {
 private:
-  usz m_next_id{};
+  usz next_id_{};
 
-  type* m_error_type{nullptr};
-  type* m_int32_type{nullptr};
+  type* error_type_{nullptr};
+  type* int32_type_{nullptr};
 
 public:
   type_table();
 
   [[nodiscard]]
   auto error() -> type* {
-    return m_error_type;
+    return error_type_;
   }
 
   [[nodiscard]]
   auto int32() -> type* {
-    return m_int32_type;
+    return int32_type_;
   }
 
 private:

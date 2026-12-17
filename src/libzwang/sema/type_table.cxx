@@ -24,16 +24,16 @@
 using namespace zwang;
 
 type_table::type_table() {
-  m_error_type = new_type();
-  m_error_type->info = monostate{};
+  error_type_ = new_type();
+  error_type_->info = monostate{};
 
-  m_int32_type = new_type();
-  m_int32_type->info = type::integer{.bits = 32, .is_signed = true};
-  m_int32_type->size = 4;
-  m_int32_type->alignment = 4;
+  int32_type_ = new_type();
+  int32_type_->info = type::integer{.bits = 32, .is_signed = true};
+  int32_type_->size = 4;
+  int32_type_->alignment = 4;
 }
 
 [[nodiscard]]
 auto type_table::new_type() -> type* {
-  return hir_arena::alloc<type>(type{.id = static_cast<u32>(m_next_id++)});
+  return hir_arena::alloc<type>(type{.id = static_cast<u32>(next_id_++)});
 }

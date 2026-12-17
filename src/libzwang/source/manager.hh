@@ -31,27 +31,26 @@ namespace zwang {
 class source_manager {
 private:
   struct file {
-    u32 id{};
     string name{};
     string content{};
     vector<u32> line_starts{};
   };
 
-  vector<file> m_files{};
+  vector<file> files_{};
 
 public:
-  source_manager() { m_files.push_back({}); }
+  source_manager() { files_.push_back({}); }
 
   [[nodiscard]]
   auto filename(u32 id) const -> string_view {
     ASSERT(id != 0);
-    return m_files[id].name;
+    return files_[id].name;
   }
 
   [[nodiscard]]
   auto content(u32 id) const -> string_view {
     ASSERT(id != 0);
-    return m_files[id].content;
+    return files_[id].content;
   }
 
   [[nodiscard]]
@@ -73,7 +72,7 @@ private:
   [[nodiscard]]
   auto line_starts(u32 id) const -> const vector<u32>& {
     ASSERT(id != 0);
-    return m_files[id].line_starts;
+    return files_[id].line_starts;
   }
 };
 } // namespace zwang

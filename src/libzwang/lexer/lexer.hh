@@ -40,13 +40,13 @@ public:
 private:
   using reporter_type = function<void(error)>;
 
-  charstream m_stream{};
-  reporter_type m_reporter{nullptr};
+  charstream stream_{};
+  reporter_type reporter_{nullptr};
 
 public:
   lexer(string_view data, reporter_type reporter = nullptr)
-      : m_stream(data)
-      , m_reporter(std::move(reporter)) {}
+      : stream_(data)
+      , reporter_(std::move(reporter)) {}
 
   [[nodiscard]]
   auto next() -> token;
@@ -56,7 +56,7 @@ public:
       -> vector<token>;
 
 private:
-  [[nodiscard]] auto pos() const noexcept -> u32 { return m_stream.offset(); }
+  [[nodiscard]] auto pos() const noexcept -> u32 { return stream_.offset(); }
 
   [[nodiscard]]
   auto loc(u32 start, u32 end) const noexcept -> source_span {
@@ -90,8 +90,8 @@ private:
         .loc = loc(cause),
     };
 
-    if (m_reporter && !message.empty()) {
-      m_reporter(error{
+    if (reporter_ && !message.empty()) {
+      reporter_(error{
           .message = std::move(message), .loc = tok.loc, .cause = tok.data});
     }
 
