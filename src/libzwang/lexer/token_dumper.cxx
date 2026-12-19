@@ -34,6 +34,10 @@ auto zwang::to_string(token_group group) -> string {
     return "number";
   case token_group::string:
     return "string";
+  case token_group::identifier:
+    return "identifier";
+  case token_group::keyword:
+    return "keyword";
   case token_group::symbol:
     return "symbol";
   default:
@@ -62,6 +66,17 @@ auto zwang::to_string(token_kind kind) -> string {
     return "rparen";
   case token_kind::lparen:
     return "lparen";
+  case token_kind::eq:
+    return "eq";
+  case token_kind::eqeq:
+    return "eqeq";
+  case token_kind::colon:
+    return "colon";
+  case token_kind::semi:
+    return "semi";
+  // Keywords
+  case token_kind::let:
+    return "let";
   default:
     UNREACHABLE("to_string(token_kind)");
   }

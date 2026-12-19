@@ -20,6 +20,7 @@
 #include <fmt/format.h>
 #include <lexer/lexer.hh>
 
+#include <core/types/pair.hh>
 #include <core/types/unordered_map.hh>
 
 #include <ctype.h>
@@ -35,9 +36,18 @@ auto lexer::next() -> token {
       {"/", token_kind::slash},
       {"(", token_kind::lparen},
       {")", token_kind::rparen},
+      {"=", token_kind::eq},
+      {"==", token_kind::eqeq},
+      {":", token_kind::colon},
+      {";", token_kind::semi}
+      //
+  };
+  static unordered_map<string, pair<token_group, token_kind>> keywords{
+      {"let", {token_group::keyword, token_kind::let}}
+      //
   };
 
-  constexpr auto max_symbol_len = 1U;
+  constexpr auto max_symbol_len = 2U;
 
   stream_.eat_while(isspace);
 
@@ -49,12 +59,24 @@ auto lexer::next() -> token {
   }
 
   u8 ch = stream_.peek().value();
-  if (std::isdigit(ch) != 0) {
+  if (isdigit(ch) != 0) {
     string_view data = stream_.collect_while(isdigit);
     return token{.data = data,
                  .group = token_group::number,
                  .kind = token_kind::none,
                  .loc = loc(data)};
+  } else if (isalpha(ch) != 0 || ch == '_') {
+    string_view data = stream_.collect_while(
+        [](u8 ch) { return isalnum(ch) != 0 || ch == '_'; });
+
+    auto group{token_group::identifier};
+    auto kind{token_kind::none};
+    if (auto it = keywords.find(string{data}); it != keywords.end()) {
+      group = it->second.first;
+      kind = it->second.second;
+    }
+
+    return token{.data = data, .group = group, .kind = kind, .loc = loc(data)};
   }
 
   /**
@@ -68,7 +90,7 @@ auto lexer::next() -> token {
   const string_view content = stream_.content();
   usz remaining = std::min<usz>(max_symbol_len, content.size() - pos());
 
-  if (remaining > 0) {
+  while (remaining > 0) {
     string_view str = content.substr(pos(), remaining);
     if (auto it = symbols.find(string{str}); it != symbols.end()) {
       stream_.advance(remaining);

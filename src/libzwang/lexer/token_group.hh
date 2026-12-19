@@ -22,5 +22,12 @@
 #include <core/types/primitives.hh>
 
 namespace zwang {
-enum class token_group : u8 { none, number, string, symbol };
+enum class token_group : u8 {
+  none,
+  number,
+  string,
+  identifier,
+  keyword,
+  symbol
+};
 }

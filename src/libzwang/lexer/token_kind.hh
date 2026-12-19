@@ -33,5 +33,12 @@ enum class token_kind : u8 {
   slash,    // /
   lparen,   // (
   rparen,   // )
+  eq,       // =
+  eqeq,     // ==
+  colon,    // :
+  semi,     // ;
+
+  // Keywords
+  let
 };
 }
