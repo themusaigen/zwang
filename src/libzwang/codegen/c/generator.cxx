@@ -67,7 +67,7 @@ auto generator::accept(typed_expression_statement* node) -> string {
 [[nodiscard]]
 auto generator::accept(typed_variable_declaration* node) -> string {
   return fmt::format(
-      "int {} = {};", node->name.text, dispatch(node->initializer));
+      "int {} = {};", node->symbol->name, dispatch(node->initializer));
 }
 
 [[nodiscard]]

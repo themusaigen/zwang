@@ -218,9 +218,10 @@ auto main(int argc, char** argv) -> int {
 
   /* Semantic analysis. */
   type_table tt{};
+  symbol_table st{};
 
   ast::typed_node* typed =
-      sema::analyze(untyped, &tt, [file_id, &diags](sema::error error) {
+      sema::analyze(untyped, &st, &tt, [file_id, &diags](sema::error error) {
         diags.report(diagnostic{.message = std::move(error.message),
                                 .info = {.file = file_id, .loc = error.loc}});
       });

@@ -18,7 +18,6 @@
  */
 
 #include <ast/visitors/printer.hh>
-
 #include <lexer/token_dumper.hh>
 
 #include <fmt/base.h>
@@ -165,8 +164,12 @@ auto printer::accept(untyped_variable_declaration* node) -> string {
 auto printer::accept(typed_variable_declaration* node) -> string {
   string output;
 
-  output += format(
-      "{} [{}..{})\n", to_string(node->kind), node->loc.start, node->loc.end);
+  output += format("{} [{}..{}) {} {}\n",
+                   to_string(node->kind),
+                   node->loc.start,
+                   node->loc.end,
+                   node->symbol->name,
+                   to_string(node->symbol->type));
 
   push_indent();
   {

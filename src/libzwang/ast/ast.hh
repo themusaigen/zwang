@@ -24,6 +24,7 @@
 #include <core/types/primitives.hh>
 #include <core/types/string.hh>
 #include <lexer/token_kind.hh>
+#include <sema/symbol.hh>
 #include <sema/type.hh>
 #include <source/span.hh>
 
@@ -67,8 +68,7 @@ struct node_traits<typed> {
     struct type* type{nullptr};
   };
   struct declaration_base {
-    identifier_literal name{};
-    // void* symbol{nullptr};
+    struct symbol* symbol{nullptr};
   };
 
   using number_t = i64;

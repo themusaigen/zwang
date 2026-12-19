@@ -22,6 +22,7 @@
 #include <core/types/function.hh>
 #include <core/types/string.hh>
 #include <memory/hir_arena.hh>
+#include <sema/symbol_table.hh>
 #include <sema/type_table.hh>
 #include <source/span.hh>
 
@@ -38,12 +39,14 @@ public:
   using reporter_type = function<void(error)>;
 
 private:
+  symbol_table* st_{nullptr};
   type_table* tt_{nullptr};
   reporter_type reporter_{nullptr};
 
 public:
-  sema(type_table* tt, reporter_type reporter = nullptr)
-      : tt_(tt)
+  sema(symbol_table* st, type_table* tt, reporter_type reporter = nullptr)
+      : st_(st)
+      , tt_(tt)
       , reporter_(std::move(reporter)) {}
 
   [[nodiscard]]
@@ -51,6 +54,7 @@ public:
 
   [[nodiscard]]
   static auto analyze(ast::untyped_node* node,
+                      symbol_table* st,
                       type_table* tt,
                       reporter_type reporter = nullptr) -> ast::typed_node*;
 

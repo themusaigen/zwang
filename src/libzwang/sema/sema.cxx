@@ -73,13 +73,20 @@ auto sema::accept(untyped_variable_declaration* node) -> typed_node* {
   auto* decl = hir_arena::alloc<typed_variable_declaration>();
   decl->kind = node->kind;
   decl->loc = node->loc;
-  decl->name = node->name;
   decl->initializer = analyze(node->initializer);
+  decl->symbol = st_->insert(
+      symbol{.name = node->name.text,
+             .type = static_cast<expression<typed>*>(decl->initializer)->type,
+             .kind = symbol_kind::var,
+             .flags = {.is_mut = false, .is_used = false}});
+
   return decl;
 }
 
 [[nodiscard]]
-auto sema::analyze(untyped_node* node, type_table* tt, reporter_type reporter)
-    -> typed_node* {
-  return sema{tt, std::move(reporter)}.analyze(node);
+auto sema::analyze(untyped_node* node,
+                   symbol_table* st,
+                   type_table* tt,
+                   reporter_type reporter) -> typed_node* {
+  return sema{st, tt, std::move(reporter)}.analyze(node);
 }
