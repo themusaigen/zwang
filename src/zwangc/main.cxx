@@ -19,6 +19,7 @@
 
 #include <ast/visitors/printer.hh>
 #include <backend/libtcc/tcc.hh>
+#include <cli/print.hh>
 #include <codegen/c/generator.hh>
 #include <core/types/filesystem.hh>
 #include <core/types/primitives.hh>
@@ -31,6 +32,8 @@
 #include <parser/parser.hh>
 #include <sema/sema.hh>
 #include <source/manager.hh>
+#include <util/file.hh>
+#include <util/path.hh>
 
 #include <fmt/base.h>
 
@@ -59,14 +62,9 @@ struct configuration {
   bool skip_compilation{false};
 };
 
-auto as_relative(const path& input) -> path {
-  std::error_code ec{};
-  path relative{fs::relative(input, ec)};
-  return (relative.empty() || ec) ? input : relative;
-}
-
 void print_help() {
   vector<cli_entry> flags = {
+      {"-h, --help", "Outputs help"},
       {"--emit-tokens",
        "Outputs the tokens obtained after lexical analysis to a file in the "
        "format '<path>/<name>.<ext>.tokens'"},
@@ -83,9 +81,8 @@ void print_help() {
       {"--emit-errors",
        "Outputs errors, if any, to a file in the format "
        "'<path>/<name>.<ext>.<tokens|ast|hir>.errors'"}};
-
-  fmt::println("usage: zwangc [flags] [command] <input file>");
-  fmt::println("flags:");
+  cli::prefix("usage", "zwangc [flags] [command] <input file>");
+  cli::prefix("flags");
   {
     for (const auto& flags : flags) {
       fmt::println("  {:<20} {}", flags.name, flags.desc);
@@ -133,7 +130,7 @@ auto main(int argc, char** argv) -> int {
   }
 
   if (argc == 0) {
-    fmt::println("error: no input files");
+    cli::error("no input file");
     print_help();
     return 1;
   }
@@ -142,7 +139,7 @@ auto main(int argc, char** argv) -> int {
   diagnostic_engine diags{&manager};
 
   if (!fs::exists(argv[0])) {
-    fmt::println("error: file '{}' doesn't exist.", argv[0]);
+    cli::error("file '{}' doesn't exist", argv[0]);
     return 1;
   }
 
@@ -150,12 +147,39 @@ auto main(int argc, char** argv) -> int {
   path abs_path{fs::canonical(input_path)};
   path relative_path{as_relative(abs_path)};
 
-  u32 file_id{manager.load_from_file(relative_path.string())};
+  u32 file_id{manager.load_from_file(relative_path.generic_string())};
   if (file_id == 0) {
-    fmt::println("error: failed to open '{}'.", relative_path.string());
+    cli::error("error: failed to open '{}'", relative_path.generic_string());
     return 1;
   }
 
+  bool has_errors{false};
+  auto emit_errors = [&config, &abs_path, &diags](
+                         const string& ext, bool emit_stderr = true) -> bool {
+    if (config.emit_errors) {
+      path out_path{abs_path};
+      out_path += ext;
+
+      std::ofstream file(out_path);
+      if (file.is_open()) {
+        diags.emit(stream_emitter{file});
+        file.close();
+      } else {
+        cli::error("failed to open '{}'",
+                   as_relative(out_path).generic_string());
+        return false;
+      }
+    } else {
+      if (emit_stderr) {
+        diags.emit(stream_emitter{});
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  /* Lexing. */
   vector<token> tokens = lexer::lex(
       manager.content(file_id), [file_id, &diags](lexer::error error) {
         diags.report(diagnostic{.message = std::move(error.message),
@@ -163,45 +187,19 @@ auto main(int argc, char** argv) -> int {
       });
 
   if (config.emit_tokens) {
-    path out_path{abs_path};
-    out_path += ".tokens";
-
-    std::ofstream file(out_path);
-    if (file.is_open()) {
-      file << to_string(tokens);
-      file.close();
-    } else {
-      fmt::println(stderr,
-                   "error: failed to open '{}'.",
-                   as_relative(out_path).generic_string());
-    }
+    file::write(auto(abs_path).concat(".tokens"), to_string(tokens));
   }
 
-  bool has_errors{false};
-
-  /* Lexical errors */
+  /* Lexical errors. */
   if (diags.has_errors()) {
     has_errors = true;
 
-    if (config.emit_errors) {
-      path out_path{abs_path};
-      out_path += ".tokens.errors";
-
-      std::ofstream file(out_path);
-      if (file.is_open()) {
-        diags.emit(stream_emitter{file});
-        file.close();
-      } else {
-        fmt::println(stderr,
-                     "error: failed to open '{}'.",
-                     as_relative(out_path).generic_string());
-      }
-    } else {
-      diags.emit(stream_emitter{});
+    if (!emit_errors(".tokens.errors")) {
       return 1;
     }
   }
 
+  /* Parsing. */
   ast::untyped_node* untyped =
       parser::parse(tokens, [file_id, &diags](parser::error error) {
         diags.report(diagnostic{.message = std::move(error.message),
@@ -209,37 +207,19 @@ auto main(int argc, char** argv) -> int {
       });
 
   if (config.emit_ast) {
-    path out_path{abs_path};
-    out_path += ".ast";
-
-    std::ofstream file(out_path);
-    if (file.is_open()) {
-      file << to_string(untyped);
-      file.close();
-    } else {
-      fmt::println(stderr,
-                   "error: failed to open '{}'.",
-                   as_relative(out_path).generic_string());
-    }
+    file::write(auto(abs_path).concat(".ast"), to_string(untyped));
   }
 
-  if (diags.has_errors() && config.emit_errors) {
+  /* Syntax errors. */
+  if (diags.has_errors()) {
     has_errors = true;
 
-    path out_path{abs_path};
-    out_path += ".ast.errors";
-
-    std::ofstream file(out_path);
-    if (file.is_open()) {
-      diags.emit(stream_emitter{file});
-      file.close();
-    } else {
-      fmt::println(stderr,
-                   "error: failed to open '{}'.",
-                   as_relative(out_path).generic_string());
+    if (!emit_errors(".ast.errors", false)) {
+      return 1;
     }
   }
 
+  /* Semantic analysis. */
   type_table tt{};
 
   ast::typed_node* typed =
@@ -249,88 +229,39 @@ auto main(int argc, char** argv) -> int {
       });
 
   if (config.emit_hir) {
-    path out_path{abs_path};
-    out_path += ".hir";
-
-    std::ofstream file(out_path);
-    if (file.is_open()) {
-      file << to_string(typed);
-      file.close();
-    } else {
-      fmt::println(stderr,
-                   "error: failed to open '{}'.",
-                   as_relative(out_path).generic_string());
-    }
+    file::write(auto(abs_path).concat(".hir"), to_string(typed));
   }
 
+  /* Semantic errors. */
   if (diags.has_errors()) {
     has_errors = true;
 
-    if (config.emit_errors) {
-      path out_path{abs_path};
-      out_path += ".hir.errors";
-
-      std::ofstream file(out_path);
-      if (file.is_open()) {
-        diags.emit(stream_emitter{file});
-        file.close();
-      } else {
-        fmt::println(stderr,
-                     "error: failed to open '{}'.",
-                     as_relative(out_path).generic_string());
-      }
-    } else {
-      diags.emit(stream_emitter{});
+    if (!emit_errors(".hir.errors")) {
       return 1;
     }
   }
 
-  if (config.emit_c && has_errors) {
-    path out_path{abs_path};
-    out_path += ".c";
+  /* C codegen. */
+  string c_code =
+      has_errors ? "// No C code due to errors" : c::generate(typed);
 
-    std::ofstream file(out_path);
-    if (file.is_open()) {
-      file << "// No C code due to errors";
-      file.close();
-    } else {
-      fmt::println(stderr,
-                   "error: failed to open '{}'.",
-                   as_relative(out_path).generic_string());
-    }
-
-    return 1;
-  }
-
-  string c_code = c::generate(typed);
   if (config.emit_c) {
-    path out_path{abs_path};
-    out_path += ".c";
-
-    std::ofstream file(out_path);
-    if (file.is_open()) {
-      file << c_code;
-      file.close();
-    } else {
-      fmt::println(stderr,
-                   "error: failed to open '{}'.",
-                   as_relative(out_path).generic_string());
+    file::write(auto(abs_path).concat(".c"), c_code);
+    if (has_errors) {
+      return 1;
     }
   }
 
-  if (config.skip_compilation) {
-    return 0;
-  }
-
+  /* Compiling. */
   tcc tinycc{};
   if (!tinycc.initialize()) {
-    fmt::println(stderr, "error: tcc: failed to initialize.");
+    cli::error("tcc: failed to initialize");
     return 1;
   }
 
   if (!tinycc.compile(c_code)) {
-    fmt::println(
-        stderr, "error: tcc: failed to compile C code of '{}'", argv[1]);
+    cli::error("tcc: failed to compile C of '{}'",
+               relative_path.generic_string());
     return 1;
   }
 
@@ -341,8 +272,7 @@ auto main(int argc, char** argv) -> int {
 #endif
 
   if (!tinycc.output(output_path)) {
-    fmt::println("error: tcc: failed to output file '{}'",
-                 output_path.generic_string());
+    cli::error("tcc: failed to output '{}'", output_path.generic_string());
     return 1;
   }
 

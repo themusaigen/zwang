@@ -242,15 +242,15 @@ package: build
 	$(Q)$(call COPY,$(TCC_DIR)/COPYING,$(BIN_DIR)/licenses/LICENSE-tinycc.txt)
 
 ifeq ($(BUILD_TESTS),ON)
-test: $(LIBZWANG_TESTS) tcc-runtime
+test: $(LIBZWANG_TESTS) tcc-runtime $(ZWANGC)
 	@$(LIBZWANG_TESTS)
 	@./golden.py
 
-test-update: $(LIBZWANG_TESTS) tcc-runtime
+test-update: $(LIBZWANG_TESTS) tcc-runtime $(ZWANGC)
 	@$(LIBZWANG_TESTS)
 	@./golden.py --update
 
-$(LIBZWANG_TESTS): $(LIBZWANG_TESTS_OBJ) $(ZWANGC) $(LIBZWANG) $(LIBFMT) $(LIBTCC)
+$(LIBZWANG_TESTS): $(LIBZWANG_TESTS_OBJ) $(LIBZWANG) $(LIBFMT) $(LIBTCC)
 	@$(call MKDIR,$(dir $@))
 	@echo [LD] $@
 	$(Q)$(LINK)
