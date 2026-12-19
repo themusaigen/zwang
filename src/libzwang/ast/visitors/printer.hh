@@ -55,6 +55,18 @@ private:
   [[nodiscard]]
   auto accept(typed_binary_expression* node) -> string;
 
+  [[nodiscard]]
+  auto accept(untyped_expression_statement* node) -> string;
+
+  [[nodiscard]]
+  auto accept(typed_expression_statement* node) -> string;
+
+  [[nodiscard]]
+  auto accept(untyped_variable_declaration* node) -> string;
+
+  [[nodiscard]]
+  auto accept(typed_variable_declaration* node) -> string;
+
 private:
   void push_indent() { indent_ += 2; }
 

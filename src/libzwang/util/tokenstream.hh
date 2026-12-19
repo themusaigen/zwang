@@ -67,34 +67,49 @@ public:
     offset_ += std::min<usz>(tokens, tokens_.size() - offset_);
   }
 
+  template <typename... Args>
   [[nodiscard]]
-  auto check(std::same_as<token_kind> auto... kinds) const noexcept -> bool {
-    const auto kind = peek().kind;
-    return ((kind == kinds) || ...);
+  auto check_at(usz offset, Args... expected) const noexcept -> bool {
+    const auto& tok = peek(offset);
+    return (matches(tok, expected) || ...);
   }
 
-  [[nodiscard]]
-  auto check(std::same_as<token_group> auto... groups) const noexcept -> bool {
-    const auto group = peek().group;
-    return ((group == groups) || ...);
-  }
-
-  [[nodiscard]]
-  auto match(std::same_as<token_kind> auto... kinds) noexcept -> bool {
-    if (check(kinds...)) {
+  template <typename... Args>
+  auto consume_before(Args... expected) noexcept -> bool {
+    if (check_at(1, expected...)) {
       advance();
       return true;
     }
     return false;
   }
 
+  template <typename... Args>
   [[nodiscard]]
-  auto match(std::same_as<token_group> auto... groups) noexcept -> bool {
-    if (check(groups...)) {
+  auto check(Args... expected) const noexcept -> bool {
+    return check_at(0, expected...);
+  }
+
+  template <typename... Args>
+  [[nodiscard]]
+  auto match(Args... expected) noexcept -> bool {
+    if (check(expected...)) {
       advance();
       return true;
     }
     return false;
+  }
+
+private:
+  [[nodiscard]]
+  static constexpr auto matches(const token& tok, token_kind kind) noexcept
+      -> bool {
+    return tok.kind == kind;
+  }
+
+  [[nodiscard]]
+  static constexpr auto matches(const token& tok, token_group group) noexcept
+      -> bool {
+    return tok.group == group;
   }
 };
 } // namespace zwang

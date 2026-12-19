@@ -34,7 +34,8 @@ auto generator::generate(typed_node* node) -> string {
   str += "#include <stdio.h>\n";
   str += '\n';
   str += "int main() {\n";
-  str += fmt::format("  printf(\"%d\\n\", {});\n", dispatch(node));
+  str += fmt::format("  {}\n", dispatch(node));
+  str += fmt::format("  printf(\"%d\\n\", result);\n");
   str += "  return 0;\n";
   str += "}\n";
   return str;
@@ -46,7 +47,7 @@ auto generator::dispatch(typed_node* node) -> string {
 }
 
 [[nodiscard]]
-auto generator::accept(ast::typed_error_node* node) -> string {
+auto generator::accept(typed_error_node* /*node*/) -> string {
   UNREACHABLE("got an error node in generator");
 }
 
@@ -56,6 +57,17 @@ auto generator::accept(typed_binary_expression* node) -> string {
                      dispatch(node->left),
                      to_operator(node->op),
                      dispatch(node->right));
+}
+
+[[nodiscard]]
+auto generator::accept(typed_expression_statement* node) -> string {
+  return fmt::format("int result = {};", dispatch(node->expr));
+}
+
+[[nodiscard]]
+auto generator::accept(typed_variable_declaration* node) -> string {
+  return fmt::format(
+      "int {} = {};", node->name.text, dispatch(node->initializer));
 }
 
 [[nodiscard]]

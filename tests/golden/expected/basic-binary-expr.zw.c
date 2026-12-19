@@ -1,6 +1,7 @@
 #include <stdio.h>
 
 int main() {
-  printf("%d\n", (((4 + 4) / 4) * 2));
+  int result = (((4 + 4) / 4) * 2);
+  printf("%d\n", result);
   return 0;
 }

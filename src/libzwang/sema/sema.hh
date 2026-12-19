@@ -65,6 +65,12 @@ private:
   auto accept(ast::untyped_binary_expression* node) -> ast::typed_node*;
 
   [[nodiscard]]
+  auto accept(ast::untyped_expression_statement* node) -> ast::typed_node*;
+
+  [[nodiscard]]
+  auto accept(ast::untyped_variable_declaration* node) -> ast::typed_node*;
+
+  [[nodiscard]]
   auto report(string message, source_span loc) -> ast::typed_node* {
     auto* node = hir_arena::alloc<ast::typed_error_node>();
     node->kind = ast::node_kind::error;

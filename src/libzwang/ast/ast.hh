@@ -43,20 +43,32 @@ namespace zwang::ast {
 struct typed {};
 struct untyped {};
 
+struct identifier_literal {
+  string_view text{};
+  source_span loc{};
+};
+
 template <typename Phase>
 struct node_traits;
 
 template <>
 struct node_traits<untyped> {
-  struct base {};
+  struct expression_base {};
+  struct declaration_base {
+    identifier_literal name{};
+  };
 
   using number_t = string_view;
 };
 
 template <>
 struct node_traits<typed> {
-  struct base {
+  struct expression_base {
     struct type* type{nullptr};
+  };
+  struct declaration_base {
+    identifier_literal name{};
+    // void* symbol{nullptr};
   };
 
   using number_t = i64;
@@ -89,12 +101,13 @@ struct node {
 };
 
 template <typename Phase>
-struct expression : node<Phase>, node_traits<Phase>::base {};
+struct expression : node<Phase>, node_traits<Phase>::expression_base {};
 
 template <typename Phase>
 struct statement : node<Phase> {};
+
 template <typename Phase>
-struct declaration : node<Phase> {};
+struct declaration : node<Phase>, node_traits<Phase>::declaration_base {};
 
 template <typename Phase>
 struct error_node : expression<Phase> {
@@ -119,6 +132,23 @@ struct binary_expression : expression<Phase> {
   ZWANG_DEFINE_CLASSOF(node_kind::binary)
 };
 
+template <typename Phase>
+struct expression_statement : statement<Phase> {
+  node<Phase>* expr{nullptr};
+  bool discarded{false};
+
+  ZWANG_DEFINE_CLASSOF(node_kind::expr_stmt)
+};
+
+template <typename Phase>
+struct variable_declaration : declaration<Phase> {
+  // type_expression<Phase*> type{nullptr}; // maybe?
+  // or type_expression* type{nullptr};
+  node<Phase>* initializer{nullptr};
+
+  ZWANG_DEFINE_CLASSOF(node_kind::variable_decl)
+};
+
 template <typename Phase, typename F>
 [[nodiscard]]
 auto visit(node<Phase>* node, F&& visitor) {
@@ -132,6 +162,8 @@ auto visit(node<Phase>* node, F&& visitor) {
     ZWANG_HANDLE_CASE(node_kind::error, error_node);
     ZWANG_HANDLE_CASE(node_kind::number, number_literal);
     ZWANG_HANDLE_CASE(node_kind::binary, binary_expression);
+    ZWANG_HANDLE_CASE(node_kind::expr_stmt, expression_statement);
+    ZWANG_HANDLE_CASE(node_kind::variable_decl, variable_declaration);
   default:
     UNREACHABLE("visit(node<Phase>*, F&&)");
   }
@@ -154,11 +186,15 @@ using untyped_node = node<untyped>;
 using untyped_error_node = error_node<untyped>;
 using untyped_number_literal = number_literal<untyped>;
 using untyped_binary_expression = binary_expression<untyped>;
+using untyped_expression_statement = expression_statement<untyped>;
+using untyped_variable_declaration = variable_declaration<untyped>;
 
 using typed_node = node<typed>;
 using typed_error_node = error_node<typed>;
 using typed_number_literal = number_literal<typed>;
 using typed_binary_expression = binary_expression<typed>;
+using typed_expression_statement = expression_statement<typed>;
+using typed_variable_declaration = variable_declaration<typed>;
 } // namespace zwang::ast
 
 #undef ZWANG_DEFINE_CLASSOF

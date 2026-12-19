@@ -48,7 +48,7 @@ auto sema::accept(untyped_number_literal* node) -> typed_node* {
 }
 
 [[nodiscard]]
-auto sema::accept(ast::untyped_binary_expression* node) -> ast::typed_node* {
+auto sema::accept(untyped_binary_expression* node) -> typed_node* {
   auto* binary = hir_arena::alloc<typed_binary_expression>();
   binary->kind = node->kind;
   binary->op = node->op;
@@ -57,6 +57,25 @@ auto sema::accept(ast::untyped_binary_expression* node) -> ast::typed_node* {
   binary->type = tt_->int32();
   binary->loc = node->loc;
   return binary;
+}
+
+[[nodiscard]]
+auto sema::accept(untyped_expression_statement* node) -> typed_node* {
+  auto* stmt = hir_arena::alloc<typed_expression_statement>();
+  stmt->kind = node->kind;
+  stmt->loc = node->loc;
+  stmt->expr = analyze(node->expr);
+  return stmt;
+}
+
+[[nodiscard]]
+auto sema::accept(untyped_variable_declaration* node) -> typed_node* {
+  auto* decl = hir_arena::alloc<typed_variable_declaration>();
+  decl->kind = node->kind;
+  decl->loc = node->loc;
+  decl->name = node->name;
+  decl->initializer = analyze(node->initializer);
+  return decl;
 }
 
 [[nodiscard]]

@@ -40,6 +40,12 @@ private:
 
   [[nodiscard]]
   auto accept(ast::typed_binary_expression* node) -> string;
+
+  [[nodiscard]]
+  auto accept(ast::typed_expression_statement* node) -> string;
+
+  [[nodiscard]]
+  auto accept(ast::typed_variable_declaration* node) -> string;
 };
 
 [[nodiscard]]

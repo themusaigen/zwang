@@ -104,3 +104,74 @@ auto printer::accept(typed_binary_expression* node) -> string {
   pop_indent();
   return output;
 }
+
+[[nodiscard]]
+auto printer::accept(untyped_expression_statement* node) -> string {
+  string output;
+
+  output += format("{} [{}..{}) {}\n",
+                   to_string(node->kind),
+                   node->loc.start,
+                   node->loc.end,
+                   node->discarded ? "discarded" : "undiscarded");
+
+  push_indent();
+  {
+    output += print(node->expr);
+  }
+  pop_indent();
+  return output;
+}
+
+[[nodiscard]]
+auto printer::accept(typed_expression_statement* node) -> string {
+  string output;
+
+  output += format("{} [{}..{}) {}\n",
+                   to_string(node->kind),
+                   node->loc.start,
+                   node->loc.end,
+                   node->discarded ? "discarded" : "undiscarded");
+
+  push_indent();
+  {
+    output += print(node->expr);
+  }
+  pop_indent();
+  return output;
+}
+
+[[nodiscard]]
+auto printer::accept(untyped_variable_declaration* node) -> string {
+  string output;
+
+  output += format("{} [{}..{}) {} [{}..{})\n",
+                   to_string(node->kind),
+                   node->loc.start,
+                   node->loc.end,
+                   node->name.text,
+                   node->name.loc.start,
+                   node->name.loc.end);
+
+  push_indent();
+  {
+    output += print(node->initializer);
+  }
+  pop_indent();
+  return output;
+}
+
+[[nodiscard]]
+auto printer::accept(typed_variable_declaration* node) -> string {
+  string output;
+
+  output += format(
+      "{} [{}..{})\n", to_string(node->kind), node->loc.start, node->loc.end);
+
+  push_indent();
+  {
+    output += print(node->initializer);
+  }
+  pop_indent();
+  return output;
+}

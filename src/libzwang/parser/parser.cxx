@@ -29,7 +29,65 @@ using namespace zwang::ast;
 
 [[nodiscard]]
 auto parser::parse_program() -> untyped_node* {
-  return parse_expression();
+  return parse_declaration();
+}
+
+[[nodiscard]]
+auto parser::parse_declaration() -> ast::untyped_node* {
+  return parse_statement();
+}
+
+[[nodiscard]]
+auto parser::parse_statement() -> ast::untyped_node* {
+  if (stream_.match(token_kind::let)) {
+    auto* decl = ast_arena::alloc<untyped_variable_declaration>();
+    decl->loc.start = stream_.peek(-1).loc.start;
+    decl->kind = node_kind::variable_decl;
+    decl->name = parse_identifier();
+
+    if (decl->name.text.empty()) {
+      stream_.consume_before(token_kind::eq);
+    }
+
+    if (stream_.match(token_kind::eq)) {
+      decl->initializer = parse_expression();
+
+      if (!stream_.match(token_kind::semi)) {
+        if (decl->initializer->kind != node_kind::error) {
+          report("expected ';'");
+        }
+        synchronize();
+      }
+    } else {
+      if (!decl->name.text.empty()) {
+        report("expected '='");
+      }
+      synchronize();
+      decl->loc.end = stream_.peek(-1).loc.end;
+      return error(decl->loc);
+    }
+
+    decl->loc.end = stream_.peek(-1).loc.end;
+    return decl;
+  }
+
+  untyped_node* expr = parse_expression();
+  if (expr->kind == node_kind::error) {
+    synchronize();
+    return expr;
+  }
+
+  auto* stmt = ast_arena::alloc<untyped_expression_statement>();
+  stmt->kind = node_kind::expr_stmt;
+  stmt->expr = expr;
+  stmt->discarded = stream_.match(token_kind::semi);
+  stmt->loc = expr->loc;
+
+  if (stmt->discarded) {
+    stmt->loc.end = stream_.peek(-1).loc.end;
+  }
+
+  return stmt;
 }
 
 [[nodiscard]]
@@ -81,12 +139,59 @@ auto parser::parse_primary() -> untyped_node* {
   if (stream_.match(token_kind::lparen)) {
     untyped_node* expr = parse_expression();
     if (!stream_.match(token_kind::rparen)) {
-      return report("expected ')'");
+      if (expr->kind != node_kind::error) {
+        report("expected ')'");
+      }
     }
     return expr;
   }
 
-  return report("expected primary expression");
+  return error("expected primary expression");
+}
+
+[[nodiscard]]
+auto parser::parse_identifier() -> identifier_literal {
+  if (!stream_.match(token_group::identifier)) {
+    report("expected identifier");
+    return {};
+  }
+
+  return {stream_.peek(-1).data, stream_.peek(-1).loc};
+}
+
+void parser::synchronize() {
+  while (!stream_.eof()) {
+    if (stream_.match(token_kind::semi)) {
+      return;
+    }
+
+    if (stream_.check(token_kind::let)) {
+      return;
+    }
+
+    stream_.advance();
+  }
+}
+
+void parser::report(string message) {
+  if (reporter_) {
+    reporter_(
+        diagnostic{.message = std::move(message), .loc = stream_.peek().loc});
+  }
+}
+
+[[nodiscard]]
+auto parser::error(string message) -> untyped_node* {
+  report(std::move(message));
+  return error(stream_.peek().loc);
+}
+
+[[nodiscard]]
+auto parser::error(source_span loc) -> ast::untyped_node* {
+  auto* node = ast_arena::alloc<untyped_error_node>();
+  node->kind = node_kind::error;
+  node->loc = loc;
+  return node;
 }
 
 auto parser::parse(vector<token> tokens, reporter_type reporter)

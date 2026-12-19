@@ -1,6 +1,7 @@
 #include <stdio.h>
 
 int main() {
-  printf("%d\n", 1234567890);
+  int result = 1234567890;
+  printf("%d\n", result);
   return 0;
 }

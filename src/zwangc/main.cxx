@@ -198,9 +198,9 @@ auto main(int argc, char** argv) -> int {
 
   /* Parsing. */
   ast::untyped_node* untyped =
-      parser::parse(tokens, [file_id, &diags](parser::error error) {
-        diags.report(diagnostic{.message = std::move(error.message),
-                                .info = {.file = file_id, .loc = error.loc}});
+      parser::parse(tokens, [file_id, &diags](parser::diagnostic diag) {
+        diags.report(diagnostic{.message = std::move(diag.message),
+                                .info = {.file = file_id, .loc = diag.loc}});
       });
 
   if (config.emit_ast) {

@@ -33,12 +33,12 @@
 namespace zwang {
 class parser {
 public:
-  struct error {
+  struct diagnostic {
     string message{};
     source_span loc{};
   };
 
-  using reporter_type = function<void(error)>;
+  using reporter_type = function<void(diagnostic)>;
 
 private:
   tokenstream stream_{};
@@ -57,21 +57,20 @@ public:
       -> ast::untyped_node*;
 
 private:
+  [[nodiscard]] auto parse_declaration() -> ast::untyped_node*;
+  [[nodiscard]] auto parse_statement() -> ast::untyped_node*;
   [[nodiscard]] auto parse_expression(usz precedence = 0) -> ast::untyped_node*;
   [[nodiscard]] auto parse_primary() -> ast::untyped_node*;
+  [[nodiscard]] auto parse_identifier() -> ast::identifier_literal;
+
+  void synchronize();
+
+  void report(string message);
 
   [[nodiscard]]
-  auto report(string message) -> ast::untyped_node* {
-    auto* node = ast_arena::alloc<ast::untyped_error_node>();
+  auto error(string message) -> ast::untyped_node*;
 
-    node->kind = ast::node_kind::error;
-    node->loc = stream_.peek().loc;
-
-    if (reporter_ != nullptr) {
-      reporter_(error{.message = std::move(message), .loc = node->loc});
-    }
-
-    return node;
-  }
+  [[nodiscard]]
+  auto error(source_span loc) -> ast::untyped_node*;
 };
 } // namespace zwang
