@@ -22,6 +22,7 @@ FMT_BUILD := $(BUILD_DIR)/libfmt
 FMT_INC := $(FMT_DIR)/include
 FMT_SRC := $(FMT_DIR)/src/format.cc $(FMT_DIR)/src/os.cc
 FMT_OBJ := $(patsubst $(FMT_DIR)/src/%.cc,$(FMT_BUILD)/%$(OBJ_EXT),$(FMT_SRC))
+FMT_STAMP := $(FMT_DIR)/include/fmt/core.h
 
 ifeq ($(CLI),msvc)
 	LIBFMT := $(FMT_BUILD)/fmt.lib
@@ -29,11 +30,11 @@ else
 	LIBFMT := $(FMT_BUILD)/libfmt.a
 endif
 
-$(FMT_DIR)/include/fmt/core.h:
+$(FMT_STAMP):
 	@echo [zwang] Downloading 'fmtlib'...
-	@$(call IF_NOT_EXISTS,$(FMT_DIR)/include/fmt/core.h,git clone --depth 1 --branch $(FMT_VER) https://github.com/fmtlib/fmt $(FMT_DIR))
+	@$(call IF_NOT_EXIST,$(FMT_DIR)/include/fmt/core.h,git clone --depth 1 --branch $(FMT_VER) https://github.com/fmtlib/fmt $(FMT_DIR))
 
-$(FMT_BUILD)/%$(OBJ_EXT): $(FMT_DIR)/src/%.cc $(FMT_DIR)/include/fmt/core.h
+$(FMT_BUILD)/%$(OBJ_EXT): $(FMT_DIR)/src/%.cc | $(FMT_STAMP)
 	@$(call MKDIR,$(dir $@))
 	@echo [CXX] $@
 	$(Q)$(COMPILE)

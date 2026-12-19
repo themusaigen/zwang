@@ -38,15 +38,24 @@ else
 	LIBTCC_BUILD := cd $(TCC_DIR) && ./configure && $(MAKE) libtcc.a libtcc1.a
 endif
 
+TCC_STAMP := $(TCC_INC)/libtcc.h
+
 $(TCC_DIR)/libtcc.h:
 	@echo [zwang] Downloading 'libtcc'...
-	@$(call IF_NOT_EXISTS,$(TCC_DIR)/libtcc.h,git clone --depth 1 -b mob https://repo.or.cz/tinycc.git $(TCC_DIR))
+	@$(call IF_NOT_EXIST,$(TCC_DIR)/libtcc.h,git clone --depth 1 -b mob https://repo.or.cz/tinycc.git $(TCC_DIR))
 
-$(TCC_INC)/libtcc.h: $(TCC_DIR)/libtcc.h
+$(TCC_STAMP): $(TCC_DIR)/libtcc.h
 	@$(call MKDIR,$(TCC_INC))
 	$(Q)$(call COPY,$<,$@)
 
-$(LIBTCC): $(TCC_DIR)/libtcc.h
-	@$(call MKDIR,$(TCC_INC))
+$(LIBTCC): $(TCC_STAMP)
 	$(LIBTCC_BUILD)
 
+tcc-clean:
+	$(call RD,$(TCC_INC))
+	@$(call IF_NOT_EXIST,$(TCC_DIR)/Makefile,$(MAKE) -C $(TCC_DIR) distclean)
+
+tcc-clean-all:
+	$(call RD,$(TCC_DIR))
+
+.PHONY: tcc-clean tcc-clean-all

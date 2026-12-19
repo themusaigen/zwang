@@ -35,8 +35,8 @@ else
 	MKDIR = mkdir -p "$(1)"
 	RD = rm -rf "$(1)"
 	IF_NOT_EXIST = if [ ! -e "$(1)" ]; then $(2); fi
-	COPY = cp -f "$(1)" "$(2)"
-	COPY_DIR = cp -rf "$(1)/." "$(2)/"
+	COPY = if [ -e "$(1)" ]; then mkdir -p "$$(dirname "$(2)")" && cp -f "$(1)" "$(2)"; fi
+	COPY_DIR = if [ -d "$(1)" ]; then mkdir -p "$(2)" && cp -rf "$(1)/." "$(2)/"; fi
 	TOUCH = touch "$(1)"
 	WHERE := command -v
 endif
@@ -59,9 +59,8 @@ ifeq ($(BUILD_TYPE),debug)
 else ifeq ($(BUILD_TYPE),release)
 	BUILD_TESTS ?= OFF
 else
-$(error [zwang] unknown build type '$(BUILD_TYPE)'. Use 'build' or 'release' instead.)
+$(error [zwang] unknown build type '$(BUILD_TYPE)'. Use 'debug' or 'release' instead.)
 endif
-
 
 ifeq ($(OS), Windows_NT)
 	IS_WINDOWS := 1
@@ -234,7 +233,7 @@ else
 endif
 	$(Q)$(call TOUCH,$@)
 
-package: build
+package: build | $(FMT_STAMP) $(TCC_STAMP)
 	@$(call MKDIR,$(BIN_DIR)/licenses)
 	$(Q)$(call COPY,LICENSE.txt,$(BIN_DIR)/LICENSE.txt)
 	$(Q)$(call COPY,$(FMT_DIR)/LICENSE,$(BIN_DIR)/licenses/LICENSE-fmt.txt)
@@ -277,7 +276,7 @@ $(foreach directory,$(LIBZWANG_DIRS),$(eval $(call COMPILE_LIBZWANG_SRC,$(direct
 CPPFLAGS += $(INC_FLAG)third-party/doctest
 $(foreach directory,$(LIBZWANG_TESTS_DIRS),$(eval $(call COMPILE_LIBZWANG_SRC,$(directory))))
 
-$(LIBZWANG_OBJ) $(ZWANGC_OBJ) $(LIBZWANG_TESTS_OBJ): | $(FMT_DIR)/include/fmt/core.h $(TCC_INC)/libtcc.h
+$(LIBZWANG_OBJ) $(ZWANGC_OBJ) $(LIBZWANG_TESTS_OBJ): | $(FMT_STAMP) $(TCC_STAMP)
 
 #########################
 # DEP files
@@ -290,9 +289,15 @@ DEP_FILES := $(LIBZWANG_OBJ:$(OBJ_EXT)=.d) $(ZWANGC_OBJ:$(OBJ_EXT)=.d) $(LIBZWAN
 # Utilities
 #########################
 
-clean: fmt-clean
+clean: fmt-clean tcc-clean
 	$(call RD,$(BUILD_DIR))
 	$(call RD,$(BIN_DIR))
+
+clean-all: clean fmt-clean-all tcc-clean-all
+	$(call RD,build-linux)
+	$(call RD,build-windows-msvc)
+	$(call RD,build-windows-clang)
+	$(call RD,build-windows-mingw)
 
 info:
 	@echo BIN_DIR = $(BIN_DIR)
@@ -307,4 +312,4 @@ info:
 	@echo ARCHIVER = $(ARCHIVER)
 	@echo LDFLAGS = $(LDFLAGS)
 
-.PHONY: all info build test test-update tcc-runtime clean package
+.PHONY: all info build test test-update package clean clean-all tcc-runtime

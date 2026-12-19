@@ -59,7 +59,6 @@ struct configuration {
   bool emit_hir{false};
   bool emit_c{false};
   bool emit_errors{false};
-  bool skip_compilation{false};
 };
 
 void print_help() {
@@ -119,8 +118,6 @@ auto main(int argc, char** argv) -> int {
       config.emit_c = true;
     } else if (arg == "--emit-errors") {
       config.emit_errors = true;
-    } else if (arg == "--skip-compilation") {
-      config.skip_compilation = true;
     } else {
       break;
     }

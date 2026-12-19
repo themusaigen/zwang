@@ -51,7 +51,7 @@ def update_or_check_tests(tests: list[Test], compiler: Path, root: Path, check: 
   for test in tests:
     base_path = root / test.name
 
-    subprocess.run([str(compiler), "--emit-tokens", "--emit-ast", "--emit-hir", "--emit-c", "--emit-errors", "--skip-compilation", test.path],
+    subprocess.run([str(compiler), "--emit-tokens", "--emit-ast", "--emit-hir", "--emit-c", "--emit-errors", test.path],
                    cwd=root,
                    encoding="utf-8")
 
