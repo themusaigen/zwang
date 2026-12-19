@@ -41,29 +41,12 @@ def verify_tests(tests: list[Test], root: Path):
 
   return not has_missings
 
-def update_tests(tests: list[Test], compiler: Path, root: Path):
+def update_or_check_tests(tests: list[Test], compiler: Path, root: Path, check: boolean):
   cases_path = root.parent / "cases"
 
-  for test in tests:
-    base_path = root / test.name
-
-    subprocess.run([str(compiler), "--emit-tokens", "--emit-ast", "--emit-hir", "--emit-c", "--emit-errors", "--skip-compilation", test.path],
-                   cwd=root,
-                   encoding="utf-8")
-
-    for ext in [".tokens", ".tokens.errors", ".ast",  ".ast.errors", ".hir", ".hir.errors", ".c"]:
-      source_path = test.path.with_suffix(".zw" + ext)
-      if not os.path.exists(source_path):
-        continue
-
-      destination_path = base_path.with_suffix(".zw" + ext)
-      shutil.move(source_path, destination_path)
-
-def check_tests(tests: list[Test], compiler: Path, root: Path):
-  cases_path = root.parent / "cases"
-
-  passed = 0
-  failed = 0
+  if check:
+    failed = 0
+    passed = 0
 
   for test in tests:
     base_path = root / test.name
@@ -79,26 +62,33 @@ def check_tests(tests: list[Test], compiler: Path, root: Path):
 
       expected_path = base_path.with_suffix(".zw" + ext)
 
-      actual = actual_path.read_text(encoding="utf-8")
-      expected = expected_path.read_text(encoding="utf-8")
+      if not check:
+        golden_file_name = test.name + ext
+        print(f"info: generated '{golden_file_name}' golden file for '{test.name}' test.")
 
-      if actual != expected:
-        failed += 1
-        diff = "".join(
-            difflib.unified_diff(
-              expected.splitlines(keepends=True),
-              actual.splitlines(keepends=True),
-              fromfile=f"expected/{test.name}",
-              tofile=f"actual/{test.name}"
-            )
-          )
-        print(diff)
+        shutil.move(actual_path, expected_path)
       else:
-        passed += 1
+        actual = actual_path.read_text(encoding="utf-8")
+        expected = expected_path.read_text(encoding="utf-8")
 
-      os.remove(actual_path)
+        if actual != expected:
+          failed += 1
+          diff = "".join(
+              difflib.unified_diff(
+                expected.splitlines(keepends=True),
+                actual.splitlines(keepends=True),
+                fromfile=f"expected/{test.name}",
+                tofile=f"actual/{test.name}"
+              )
+            )
+          print(diff)
+        else:
+          passed += 1
 
-  return (passed, failed)
+        os.remove(actual_path)
+
+  if check:
+    return (passed, failed)
 
 def main():
   # TODO: better test model and other shit, less hacks with `--skip-compilation`
@@ -115,13 +105,13 @@ def main():
   cases = collect_tests(root_dir / "cases")
 
   if args.update:
-    update_tests(cases, compiler, root_dir / "expected")
+    update_or_check_tests(cases, compiler, root_dir / "expected", check=False)
     return
 
   if not verify_tests(cases, root_dir / "expected"):
     return
 
-  passed, failed = check_tests(cases, compiler, root_dir / "expected")
+  passed, failed = update_or_check_tests(cases, compiler, root_dir / "expected", check=True)
 
   print(f"[golden]: {passed + failed} tests | {passed} passed | {failed} failed")
 
