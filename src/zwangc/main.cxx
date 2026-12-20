@@ -176,6 +176,8 @@ auto main(int argc, char** argv) -> int {
     return true;
   };
 
+  fmt::println("Lexing...");
+
   /* Lexing. */
   vector<token> tokens =
       lex(manager.content(file_id), [file_id, &diags](lexer::error error) {
@@ -195,6 +197,8 @@ auto main(int argc, char** argv) -> int {
       return 1;
     }
   }
+
+  fmt::println("Parsing...");
 
   /* Parsing. */
   ast::untyped_node* untyped =
@@ -220,10 +224,12 @@ auto main(int argc, char** argv) -> int {
   type_table tt{};
   symbol_table st{};
 
+  fmt::println("Analyzing...");
+
   ast::typed_node* typed =
-      analyze(untyped, &st, &tt, [file_id, &diags](sema::error error) {
-        diags.report(diagnostic{.message = std::move(error.message),
-                                .info = {.file = file_id, .loc = error.loc}});
+      analyze(untyped, &st, &tt, [file_id, &diags](sema::diagnostic diag) {
+        diags.report(diagnostic{.message = std::move(diag.message),
+                                .info = {.file = file_id, .loc = diag.loc}});
       });
 
   if (config.emit_hir) {
@@ -238,6 +244,8 @@ auto main(int argc, char** argv) -> int {
       return 1;
     }
   }
+
+  fmt::println("Codegenerating...");
 
   /* C codegen. */
   string c_code =

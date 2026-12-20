@@ -62,10 +62,14 @@ auto zwang::to_string(token_kind kind) -> string {
     return "asterisk";
   case token_kind::slash:
     return "slash";
-  case token_kind::rparen:
-    return "rparen";
   case token_kind::lparen:
     return "lparen";
+  case token_kind::rparen:
+    return "rparen";
+  case token_kind::lcurly:
+    return "lcurly";
+  case token_kind::rcurly:
+    return "rcurly";
   case token_kind::eq:
     return "eq";
   case token_kind::eqeq:

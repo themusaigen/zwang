@@ -22,30 +22,71 @@
 
 #include <ast/ast.hh>
 
+#include <fmt/base.h>
+#include <fmt/ostream.h>
+
+#include <sstream>
+#include <utility>
+
 namespace zwang::c {
 class generator {
+private:
+  usz indent_{0};
+  std::stringstream output_{};
+
 public:
   [[nodiscard]]
   auto generate(ast::typed_node* node) -> string;
 
 private:
-  [[nodiscard]]
-  auto dispatch(ast::typed_node* node) -> string;
+  void dispatch(ast::typed_node* node);
 
-  [[nodiscard]]
-  auto accept(ast::typed_error_node* node) -> string;
+  void accept(ast::typed_error_node* node);
+  void accept(ast::typed_number_lit* node);
+  void accept(ast::typed_binary_expr* node);
+  void accept(ast::typed_expr_stmt* node);
+  void accept(ast::typed_variable_decl* node);
+  void accept(ast::typed_block_stmt* node);
 
-  [[nodiscard]]
-  auto accept(ast::typed_number_lit* node) -> string;
+  void new_line() { output_ << '\n'; }
 
-  [[nodiscard]]
-  auto accept(ast::typed_binary_expr* node) -> string;
+  void print(string message) {
+    if (indent_ > 0) {
+      fmt::print(output_, "{:>{}}", "", indent_);
+    }
+    fmt::print(output_, "{}", std::move(message));
+  }
 
-  [[nodiscard]]
-  auto accept(ast::typed_expr_stmt* node) -> string;
+  template <typename... Args>
+  void print(fmt::format_string<Args...> format, Args&&... args) {
+    if (indent_ > 0) {
+      fmt::print(output_, "{:>{}}", "", indent_);
+    }
+    fmt::print(output_, format, std::forward<Args>(args)...);
+  }
 
-  [[nodiscard]]
-  auto accept(ast::typed_variable_decl* node) -> string;
+  void println(string message) {
+    if (indent_ > 0) {
+      fmt::print(output_, "{:>{}}", "", indent_);
+    }
+    fmt::println(output_, "{}", std::move(message));
+  }
+
+  template <typename... Args>
+  void println(fmt::format_string<Args...> format, Args&&... args) {
+    if (indent_ > 0) {
+      fmt::print(output_, "{:>{}}", "", indent_);
+    }
+    fmt::println(output_, format, std::forward<Args>(args)...);
+  }
+
+  void push_indent() { indent_ += 2; }
+
+  void pop_indent() {
+    if (indent_ >= 2) {
+      indent_ -= 2;
+    }
+  }
 };
 
 [[nodiscard]]

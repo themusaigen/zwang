@@ -43,6 +43,7 @@ public:
 private:
   tokenstream stream_{};
   reporter_type reporter_{nullptr};
+  vector<ast::untyped_node*> scratch_buffer_{};
 
 public:
   parser(vector<token> tokens, reporter_type reporter = nullptr)
@@ -54,10 +55,13 @@ public:
 
 private:
   [[nodiscard]] auto parse_declaration() -> ast::untyped_node*;
+  [[nodiscard]] auto parse_block_stmt() -> ast::untyped_node*;
+  [[nodiscard]] auto parse_variable_declaration() -> ast::untyped_node*;
+  [[nodiscard]] auto parse_expr_stmt() -> ast::untyped_node*;
   [[nodiscard]] auto parse_statement() -> ast::untyped_node*;
   [[nodiscard]] auto parse_expression(usz precedence = 0) -> ast::untyped_node*;
   [[nodiscard]] auto parse_primary() -> ast::untyped_node*;
-  [[nodiscard]] auto parse_identifier() -> ast::identifier_lit;
+  [[nodiscard]] auto parse_identifier() -> maybe<ast::identifier_lit>;
 
   void synchronize();
 

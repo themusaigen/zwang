@@ -27,8 +27,9 @@
 namespace zwang {
 struct token {
   string_view data{};
+  source_span loc{};
   token_group group{};
   token_kind kind{};
-  source_span loc{};
+  bool bol{false};
 };
 } // namespace zwang

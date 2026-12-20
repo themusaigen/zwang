@@ -29,13 +29,15 @@ using namespace zwang;
 
 [[nodiscard]]
 auto lexer::next() -> token {
-  static unordered_map<string, token_kind> symbols = {
+  static unordered_map<string, token_kind> symbols{
       {"+", token_kind::plus},
       {"-", token_kind::minus},
       {"*", token_kind::asterisk},
       {"/", token_kind::slash},
       {"(", token_kind::lparen},
       {")", token_kind::rparen},
+      {"{", token_kind::lcurly},
+      {"}", token_kind::rcurly},
       {"=", token_kind::eq},
       {"==", token_kind::eqeq},
       {":", token_kind::colon},
@@ -47,24 +49,40 @@ auto lexer::next() -> token {
       //
   };
 
-  constexpr auto max_symbol_len = 2U;
+  constexpr auto max_symbol_len{2U};
 
-  stream_.eat_while(isspace);
+  bool bol{stream_.offset() == 0};
+  while (!stream_.eof()) {
+    u8 ch = stream_.peek().value();
+    if (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n') {
+      stream_.advance();
+
+      if (ch == '\n') {
+        bol = true;
+      }
+
+      continue;
+    }
+
+    break;
+  }
 
   if (stream_.eof()) {
     return token{.data = "",
+                 .loc = loc(),
                  .group = token_group::none,
                  .kind = token_kind::eof,
-                 .loc = loc()};
+                 .bol = bol};
   }
 
   u8 ch = stream_.peek().value();
   if (isdigit(ch) != 0) {
     string_view data = stream_.collect_while(isdigit);
     return token{.data = data,
+                 .loc = loc(data),
                  .group = token_group::number,
                  .kind = token_kind::none,
-                 .loc = loc(data)};
+                 .bol = bol};
   } else if (isalpha(ch) != 0 || ch == '_') {
     string_view data = stream_.collect_while(
         [](u8 ch) { return isalnum(ch) != 0 || ch == '_'; });
@@ -76,7 +94,11 @@ auto lexer::next() -> token {
       kind = it->second.second;
     }
 
-    return token{.data = data, .group = group, .kind = kind, .loc = loc(data)};
+    return token{.data = data,
+                 .loc = loc(data),
+                 .group = group,
+                 .kind = kind,
+                 .bol = bol};
   }
 
   /**
@@ -95,9 +117,10 @@ auto lexer::next() -> token {
     if (auto it = symbols.find(string{str}); it != symbols.end()) {
       stream_.advance(remaining);
       return token{.data = str,
+                   .loc = loc(str),
                    .group = token_group::symbol,
                    .kind = it->second,
-                   .loc = loc(str)};
+                   .bol = bol};
     } else {
       --remaining;
     }
@@ -105,7 +128,8 @@ auto lexer::next() -> token {
 
   stream_.advance();
   return report(stream_.content().substr(pos() - 1, 1),
-                fmt::format("unknown character {:c}", ch));
+                fmt::format("unknown character {:c}", ch),
+                bol);
 }
 
 [[nodiscard]]

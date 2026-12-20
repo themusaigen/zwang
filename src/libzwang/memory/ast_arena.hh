@@ -20,7 +20,9 @@
 #pragma once
 
 #include <core/types/memory_resource.hh>
+#include <core/types/span.hh>
 
+#include <cstring>
 #include <memory>
 #include <utility>
 
@@ -36,5 +38,18 @@ public:
     void* ptr = arena_.allocate(sizeof(T), alignof(T));
     return std::construct_at(static_cast<T*>(ptr), std::forward<Args>(args)...);
   }
+
+  template <typename T>
+  [[nodiscard]]
+  static auto alloc_span(span<T> items) -> span<T> {
+    if (items.empty()) {
+      return {};
+    }
+
+    auto* ptr =
+        static_cast<T*>(arena_.allocate(sizeof(T) * items.size(), alignof(T)));
+    std::memcpy(ptr, items.data(), sizeof(T) * items.size());
+    return span<T>{ptr, items.size()};
+  };
 };
 } // namespace zwang

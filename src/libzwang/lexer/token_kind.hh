@@ -33,6 +33,8 @@ enum class token_kind : u8 {
   slash,    // /
   lparen,   // (
   rparen,   // )
+  lcurly,   // {
+  rcurly,   // }
   eq,       // =
   eqeq,     // ==
   colon,    // :

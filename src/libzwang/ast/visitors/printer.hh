@@ -67,6 +67,28 @@ private:
   [[nodiscard]]
   auto accept(typed_variable_decl* node) -> string;
 
+  template <typename Phase>
+  [[nodiscard]]
+  auto accept(block_stmt<Phase>* node) -> string {
+    string output;
+
+    output += format(
+        "{} [{}..{})\n", to_string(node->kind), node->loc.start, node->loc.end);
+
+    push_indent();
+    {
+      for (usz i = 0; i < node->body.size(); i++) {
+        output += print(node->body[i]);
+
+        if (i < node->body.size() - 1) {
+          output += '\n';
+        }
+      }
+    }
+    pop_indent();
+    return output;
+  }
+
 private:
   void push_indent() { indent_ += 2; }
 

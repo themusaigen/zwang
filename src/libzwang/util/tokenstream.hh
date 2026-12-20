@@ -46,6 +46,11 @@ public:
   }
 
   [[nodiscard]]
+  auto offset() const noexcept -> usz {
+    return offset_;
+  }
+
+  [[nodiscard]]
   auto peek(i64 offset = 0) const noexcept -> const token& {
     ASSERT(!tokens_.empty(), "expected at least <eof> token");
 
@@ -75,7 +80,7 @@ public:
   }
 
   template <typename... Args>
-  auto consume_before(Args... expected) noexcept -> bool {
+  auto consume_one_before(Args... expected) noexcept -> bool {
     if (check_at(1, expected...)) {
       advance();
       return true;

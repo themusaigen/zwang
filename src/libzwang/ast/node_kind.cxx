@@ -36,6 +36,8 @@ auto ast::to_string(node_kind kind) -> string {
     return "expression_statement";
   case node_kind::variable_declaration:
     return "variable_declaration";
+  case node_kind::block_statement:
+    return "block_statement";
   default:
     UNREACHABLE("to_string(node_kind)");
   }

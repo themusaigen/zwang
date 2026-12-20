@@ -20,9 +20,13 @@
 #pragma once
 
 #include <ast/node_kind.hh>
+
 #include <core/macro.hh>
+#include <core/types/optional.hh>
 #include <core/types/primitives.hh>
+#include <core/types/span.hh>
 #include <core/types/string.hh>
+
 #include <lexer/token_kind.hh>
 #include <sema/symbol.hh>
 #include <sema/type.hh>
@@ -56,7 +60,7 @@ template <>
 struct node_traits<untyped> {
   struct expression_base {};
   struct declaration_base {
-    identifier_lit name{};
+    maybe<identifier_lit> name{};
   };
 
   using number_t = string_view;
@@ -149,6 +153,13 @@ struct variable_decl : declaration<Phase> {
   ZWANG_DEFINE_CLASSOF(node_kind::variable_declaration)
 };
 
+template <typename Phase>
+struct block_stmt : statement<Phase> {
+  span<node<Phase>*> body{};
+
+  ZWANG_DEFINE_CLASSOF(node_kind::block_statement)
+};
+
 template <typename Phase, typename F>
 [[nodiscard]]
 auto visit(node<Phase>* node, F&& visitor) {
@@ -164,6 +175,7 @@ auto visit(node<Phase>* node, F&& visitor) {
     ZWANG_HANDLE_CASE(node_kind::binary, binary_expr);
     ZWANG_HANDLE_CASE(node_kind::expression_statement, expr_stmt);
     ZWANG_HANDLE_CASE(node_kind::variable_declaration, variable_decl);
+    ZWANG_HANDLE_CASE(node_kind::block_statement, block_stmt);
   default:
     UNREACHABLE("visit(node<Phase>*, F&&)");
   }
@@ -188,6 +200,7 @@ using untyped_number_lit = number_lit<untyped>;
 using untyped_binary_expr = binary_expr<untyped>;
 using untyped_expr_stmt = expr_stmt<untyped>;
 using untyped_variable_decl = variable_decl<untyped>;
+using untyped_block_stmt = block_stmt<untyped>;
 
 using typed_node = node<typed>;
 using typed_error_node = error_node<typed>;
@@ -195,6 +208,7 @@ using typed_number_lit = number_lit<typed>;
 using typed_binary_expr = binary_expr<typed>;
 using typed_expr_stmt = expr_stmt<typed>;
 using typed_variable_decl = variable_decl<typed>;
+using typed_block_stmt = block_stmt<typed>;
 } // namespace zwang::ast
 
 #undef ZWANG_DEFINE_CLASSOF

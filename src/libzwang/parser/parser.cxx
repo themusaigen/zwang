@@ -39,38 +39,99 @@ auto parser::parse_declaration() -> ast::untyped_node* {
 
 [[nodiscard]]
 auto parser::parse_statement() -> ast::untyped_node* {
-  if (stream_.match(token_kind::let)) {
-    auto* decl = ast_arena::alloc<untyped_variable_decl>();
-    decl->loc.start = stream_.peek(-1).loc.start;
-    decl->kind = node_kind::variable_declaration;
-    decl->name = parse_identifier();
-
-    if (decl->name.text.empty()) {
-      stream_.consume_before(token_kind::eq);
-    }
-
-    if (stream_.match(token_kind::eq)) {
-      decl->initializer = parse_expression();
-
-      if (!stream_.match(token_kind::semi)) {
-        if (decl->initializer->kind != node_kind::error) {
-          report("expected ';'");
-        }
-        synchronize();
-      }
-    } else {
-      if (!decl->name.text.empty()) {
-        report("expected '='");
-      }
-      synchronize();
-      decl->loc.end = stream_.peek(-1).loc.end;
-      return error(decl->loc);
-    }
-
-    decl->loc.end = stream_.peek(-1).loc.end;
-    return decl;
+  if (stream_.check(token_kind::lcurly)) {
+    return parse_block_stmt();
   }
 
+  if (stream_.check(token_kind::let)) {
+    return parse_variable_declaration();
+  }
+
+  return parse_expr_stmt();
+}
+
+[[nodiscard]]
+auto parser::parse_block_stmt() -> ast::untyped_node* {
+  if (!stream_.match(token_kind::lcurly)) {
+    auto* err = error("expected '{'");
+    synchronize();
+    return err;
+  }
+
+  const auto scratch_checkpoint = scratch_buffer_.size();
+
+  source_span loc{stream_.peek(-1).loc};
+  while (!stream_.eof() && !stream_.check(token_kind::rcurly)) {
+    const auto start_pos = stream_.offset();
+
+    scratch_buffer_.push_back(parse_statement());
+
+    if (stream_.offset() == start_pos) {
+      stream_.advance();
+    }
+  }
+
+  if (stream_.match(token_kind::rcurly)) {
+    loc.end = stream_.peek(-1).loc.end;
+  } else {
+    report("expected '}'");
+    // EOF at this path, no synchronize.
+
+    if (scratch_buffer_.size() > scratch_checkpoint) {
+      loc.end = scratch_buffer_.back()->loc.end;
+    }
+  }
+
+  auto* block = ast_arena::alloc<untyped_block_stmt>();
+  block->kind = node_kind::block_statement;
+  block->loc = loc;
+  block->body =
+      ast_arena::alloc_span(span{scratch_buffer_}.subspan(scratch_checkpoint));
+  scratch_buffer_.resize(scratch_checkpoint);
+  return block;
+}
+
+[[nodiscard]]
+auto parser::parse_variable_declaration() -> ast::untyped_node* {
+  if (!stream_.match(token_kind::let)) {
+    auto* err = error("expected 'let'");
+    synchronize();
+    return err;
+  }
+
+  source_span loc{stream_.peek(-1).loc};
+
+  maybe<identifier_lit> identifier = parse_identifier();
+  if (!identifier) {
+    stream_.consume_one_before(token_kind::eq);
+  }
+
+  if (stream_.match(token_kind::eq)) {
+    auto* decl = ast_arena::alloc<untyped_variable_decl>();
+    decl->kind = node_kind::variable_declaration;
+    decl->name = std::move(identifier);
+    decl->initializer = parse_expression();
+    decl->loc = loc;
+
+    if (stream_.match(token_kind::semi)) {
+      decl->loc.end = stream_.peek(-1).loc.end;
+    } else {
+      decl->loc.end = decl->initializer->loc.end;
+
+      report("expected ';'");
+      synchronize();
+    }
+
+    return decl;
+  } else {
+    report("expected '='");
+    synchronize();
+    loc.end = stream_.peek(-1).loc.end;
+    return error(loc);
+  }
+}
+
+[[nodiscard]] auto parser::parse_expr_stmt() -> ast::untyped_node* {
   untyped_node* expr = parse_expression();
   if (expr->kind == node_kind::error) {
     synchronize();
@@ -157,27 +218,41 @@ auto parser::parse_primary() -> untyped_node* {
     return expr;
   }
 
-  return error("expected primary expression");
+  return error("expected expression");
 }
 
 [[nodiscard]]
-auto parser::parse_identifier() -> identifier_lit {
+auto parser::parse_identifier() -> maybe<identifier_lit> {
   if (!stream_.match(token_group::identifier)) {
     report("expected identifier");
-    return {};
+    return nothing();
   }
 
-  return {stream_.peek(-1).data, stream_.peek(-1).loc};
+  return some(identifier_lit{stream_.peek(-1).data, stream_.peek(-1).loc});
 }
 
 void parser::synchronize() {
+  usz depth{0};
   while (!stream_.eof()) {
-    if (stream_.match(token_kind::semi)) {
-      return;
+    if (depth == 0) {
+      if (stream_.match(token_kind::semi)) {
+        return;
+      }
+
+      if (stream_.check(token_kind::let, token_kind::rcurly) ||
+          stream_.peek().bol) {
+        return;
+      }
     }
 
-    if (stream_.check(token_kind::let)) {
-      return;
+    if (stream_.match(token_kind::lcurly)) {
+      ++depth;
+      continue;
+    }
+
+    if (depth > 0 && stream_.match(token_kind::rcurly)) {
+      --depth;
+      continue;
     }
 
     stream_.advance();

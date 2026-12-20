@@ -17,8 +17,9 @@
  * limitations under the License.
  */
 
-#include <memory/hir_arena.hh>
 #include <sema/sema.hh>
+
+#include <memory/hir_arena.hh>
 
 using namespace zwang;
 using namespace zwang::ast;
@@ -70,17 +71,62 @@ auto sema::accept(untyped_expr_stmt* node) -> typed_node* {
 
 [[nodiscard]]
 auto sema::accept(untyped_variable_decl* node) -> typed_node* {
+  // Analyze `initializer` anyways, even when this declaration is ill-formed.
+  auto* initializer = analyze(node->initializer);
+
+  if (!node->name.has_value()) {
+    return error(node->loc);
+  }
+
   auto* decl = hir_arena::alloc<typed_variable_decl>();
   decl->kind = node->kind;
   decl->loc = node->loc;
-  decl->initializer = analyze(node->initializer);
+  decl->initializer = initializer;
   decl->symbol = st_->insert(
-      symbol{.name = node->name.text,
+      symbol{.name = node->name->text,
              .type = static_cast<expression<typed>*>(decl->initializer)->type,
              .kind = symbol_kind::var,
              .flags = {.is_mut = false, .is_used = false}});
 
   return decl;
+}
+
+[[nodiscard]]
+auto sema::accept(ast::untyped_block_stmt* node) -> ast::typed_node* {
+  auto* block = hir_arena::alloc<typed_block_stmt>();
+  block->kind = node->kind;
+  block->loc = node->loc;
+
+  const usz scratch_checkpoint{scratch_buffer_.size()};
+  for (auto* item : node->body) {
+    scratch_buffer_.push_back(analyze(item));
+  }
+
+  block->body =
+      hir_arena::alloc_span(span{scratch_buffer_}.subspan(scratch_checkpoint));
+  scratch_buffer_.resize(scratch_checkpoint);
+  return block;
+}
+
+[[nodiscard]]
+auto sema::error(string message, source_span loc) -> ast::typed_node* {
+  report(std::move(message), loc);
+  return error(loc);
+}
+
+[[nodiscard]]
+auto sema::error(source_span loc) -> ast::typed_node* {
+  auto* node = hir_arena::alloc<ast::typed_error_node>();
+  node->kind = ast::node_kind::error;
+  node->type = tt_->error();
+  node->loc = loc;
+  return node;
+}
+
+void sema::report(string message, source_span loc) {
+  if (reporter_) {
+    reporter_(diagnostic{.message = std::move(message), .loc = loc});
+  }
 }
 
 [[nodiscard]]

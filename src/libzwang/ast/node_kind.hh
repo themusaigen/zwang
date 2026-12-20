@@ -28,7 +28,8 @@ enum class node_kind : u8 {
   number,
   binary,
   expression_statement,
-  variable_declaration
+  variable_declaration,
+  block_statement,
 };
 
 [[nodiscard]]

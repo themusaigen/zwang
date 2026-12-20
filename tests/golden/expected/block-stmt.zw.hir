@@ -1,0 +1,7 @@
+block_statement [0..44)
+  variable_declaration [4..14) x i32
+    number [12..13) 2 i32
+  variable_declaration [17..27) y i32
+    number [25..26) 4 i32
+  variable_declaration [30..42) z i32
+    number [38..41) 420 i32

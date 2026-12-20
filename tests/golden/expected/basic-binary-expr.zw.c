@@ -2,6 +2,5 @@
 
 int main() {
   int result = (((4 + 4) / 4) * 2);
-  printf("%d\n", result);
   return 0;
 }

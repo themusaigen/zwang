@@ -148,9 +148,9 @@ auto printer::accept(untyped_variable_decl* node) -> string {
                    to_string(node->kind),
                    node->loc.start,
                    node->loc.end,
-                   node->name.text,
-                   node->name.loc.start,
-                   node->name.loc.end);
+                   node->name.has_value() ? node->name->text : "<error>",
+                   node->name.has_value() ? node->name->loc.start : 0,
+                   node->name.has_value() ? node->name->loc.end : 0);
 
   push_indent();
   {

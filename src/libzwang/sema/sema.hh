@@ -31,17 +31,18 @@
 namespace zwang {
 class sema {
 public:
-  struct error {
+  struct diagnostic {
     string message{};
     source_span loc{};
   };
 
-  using reporter_type = function<void(error)>;
+  using reporter_type = function<void(diagnostic)>;
 
 private:
   symbol_table* st_{nullptr};
   type_table* tt_{nullptr};
   reporter_type reporter_{nullptr};
+  vector<ast::typed_node*> scratch_buffer_{};
 
 public:
   sema(symbol_table* st, type_table* tt, reporter_type reporter = nullptr)
@@ -69,18 +70,15 @@ private:
   auto accept(ast::untyped_variable_decl* node) -> ast::typed_node*;
 
   [[nodiscard]]
-  auto report(string message, source_span loc) -> ast::typed_node* {
-    auto* node = hir_arena::alloc<ast::typed_error_node>();
-    node->kind = ast::node_kind::error;
-    node->type = tt_->error();
-    node->loc = loc;
+  auto accept(ast::untyped_block_stmt* node) -> ast::typed_node*;
 
-    if (reporter_) {
-      reporter_(error{.message = std::move(message), .loc = loc});
-    }
+  [[nodiscard]]
+  auto error(string message, source_span loc) -> ast::typed_node*;
 
-    return node;
-  }
+  [[nodiscard]]
+  auto error(source_span loc) -> ast::typed_node*;
+
+  void report(string message, source_span loc);
 };
 
 [[nodiscard]]

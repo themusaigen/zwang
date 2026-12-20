@@ -52,6 +52,9 @@ public:
   auto next() -> token;
 
 private:
+  [[nodiscard]]
+  auto read(bool at_line_start) -> token;
+
   [[nodiscard]] auto pos() const noexcept -> u32 { return stream_.offset(); }
 
   [[nodiscard]]
@@ -78,13 +81,12 @@ private:
   }
 
   [[nodiscard]]
-  auto report(string_view cause, string message = "") -> token {
-    token tok{
-        .data = cause,
-        .group = token_group::none,
-        .kind = token_kind::error,
-        .loc = loc(cause),
-    };
+  auto report(string_view cause, string message, bool bol) -> token {
+    token tok{.data = cause,
+              .loc = loc(cause),
+              .group = token_group::none,
+              .kind = token_kind::error,
+              .bol = bol};
 
     if (reporter_ && !message.empty()) {
       reporter_(error{

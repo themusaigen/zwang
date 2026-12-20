@@ -30,47 +30,61 @@ using namespace zwang::c;
 
 [[nodiscard]]
 auto generator::generate(typed_node* node) -> string {
-  string str;
-  str += "#include <stdio.h>\n";
-  str += '\n';
-  str += "int main() {\n";
-  str += fmt::format("  {}\n", dispatch(node));
-  str += fmt::format("  printf(\"%d\\n\", result);\n");
-  str += "  return 0;\n";
-  str += "}\n";
-  return str;
+  println("#include <stdio.h>");
+  new_line();
+
+  println("int main() {");
+  push_indent();
+  {
+    dispatch(node);
+    println("return 0;");
+  }
+  pop_indent();
+  println("}");
+  return std::move(output_).str();
 }
 
-[[nodiscard]]
-auto generator::dispatch(typed_node* node) -> string {
-  return visit(node, [this](auto* node) { return accept(node); });
+void generator::dispatch(typed_node* node) {
+  visit(node, [this](auto* node) { accept(node); });
 }
 
-[[nodiscard]]
-auto generator::accept(typed_error_node* /*node*/) -> string {
+void generator::accept(typed_error_node* /*node*/) {
   UNREACHABLE("got an error node in generator");
 }
 
-[[nodiscard]]
-auto generator::accept(typed_binary_expr* node) -> string {
-  return fmt::format("({} {} {})",
-                     dispatch(node->left),
-                     to_operator(node->op),
-                     dispatch(node->right));
+void generator::accept(typed_number_lit* node) {
+  output_ << std::to_string(node->value);
 }
 
-[[nodiscard]]
-auto generator::accept(typed_expr_stmt* node) -> string {
-  return fmt::format("int result = {};", dispatch(node->expr));
+void generator::accept(typed_binary_expr* node) {
+  fmt::print(output_, "(");
+  dispatch(node->left);
+  fmt::print(output_, " {} ", to_operator(node->op));
+  dispatch(node->right);
+  fmt::print(output_, ")");
 }
 
-[[nodiscard]]
-auto generator::accept(typed_variable_decl* node) -> string {
-  return fmt::format(
-      "int {} = {};", node->symbol->name, dispatch(node->initializer));
+void generator::accept(typed_expr_stmt* node) {
+  print("int result = ");
+  dispatch(node->expr);
+  fmt::println(output_, ";");
 }
 
-[[nodiscard]]
-auto generator::accept(typed_number_lit* node) -> string {
-  return std::to_string(node->value);
+void generator::accept(typed_variable_decl* node) {
+  print("int {} = ", node->symbol->name);
+  dispatch(node->initializer);
+  fmt::println(output_, ";");
+}
+
+void generator::accept(ast::typed_block_stmt* node) {
+  println("{");
+
+  push_indent();
+  {
+    for (auto* child : node->body) {
+      dispatch(child);
+    }
+  }
+  pop_indent();
+  println("}");
 }

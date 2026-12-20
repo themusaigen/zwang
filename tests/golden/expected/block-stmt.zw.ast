@@ -1,0 +1,7 @@
+block_statement [0..44)
+  variable_declaration [4..14) x [8..9)
+    number [12..13) "2"
+  variable_declaration [17..27) y [21..22)
+    number [25..26) "4"
+  variable_declaration [30..42) z [34..35)
+    number [38..41) "420"
