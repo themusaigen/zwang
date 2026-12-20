@@ -1,2 +1,4 @@
-expression_statement [0..10) undiscarded
-  number [0..10) "1234567890"
+function_declaration [0..24) main [3..7)
+  block_statement [10..24)
+    expression_statement [12..22) undiscarded
+      number [12..22) "1234567890"

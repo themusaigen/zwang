@@ -34,7 +34,60 @@ auto parser::parse_program() -> untyped_node* {
 
 [[nodiscard]]
 auto parser::parse_declaration() -> ast::untyped_node* {
+  if (stream_.check(token_kind::fn)) {
+    return parse_fn();
+  }
+
   return parse_statement();
+}
+
+[[nodiscard]]
+auto parser::parse_fn() -> ast::untyped_node* {
+  if (!stream_.match(token_kind::fn)) {
+    auto* err = error("expected 'fn'");
+    synchronize();
+    return err;
+  }
+
+  // fn main() {}
+  source_span loc{stream_.peek(-1).loc};
+
+  maybe<identifier_lit> identifier = parse_identifier();
+  if (!identifier) {
+    stream_.consume_one_before(
+        token_kind::lparen, token_kind::rparen, token_kind::lcurly);
+  }
+
+  if (stream_.match(token_kind::lparen)) {
+    // TODO: parse parameters here, or in another function
+    if (!stream_.match(token_kind::rparen)) {
+      report("expected ')'");
+
+      // ( @ { func body } --> eat @
+      // ( { { func body } --> eat {
+      // ( { func body } --> do nothing
+      stream_.consume_one_before(token_kind::lcurly);
+    }
+  } else if (stream_.check(token_kind::rparen)) {
+    // fn main) { func body }
+    report("expected '('");
+    stream_.advance();
+  }
+
+  if (stream_.check(token_kind::lcurly)) {
+    auto* decl = ast_arena::alloc<untyped_function_decl>();
+    decl->kind = node_kind::function_declaration;
+    decl->body = parse_block_stmt();
+    decl->name = std::move(identifier);
+    decl->loc = loc;
+    decl->loc.end = decl->body->loc.end;
+    return decl;
+  } else {
+    report("expected '{'");
+    synchronize();
+    loc.end = stream_.peek(-1).loc.end;
+    return error(loc);
+  }
 }
 
 [[nodiscard]]
@@ -239,7 +292,7 @@ void parser::synchronize() {
         return;
       }
 
-      if (stream_.check(token_kind::let, token_kind::rcurly) ||
+      if (stream_.check(token_kind::let, token_kind::fn, token_kind::rcurly) ||
           stream_.peek().bol) {
         return;
       }

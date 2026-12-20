@@ -25,7 +25,7 @@
 #include <sema/type.hh>
 
 namespace zwang {
-enum class symbol_kind : u8 { var, type };
+enum class symbol_kind : u8 { var, type, func };
 
 struct symbol {
   string_view name{};

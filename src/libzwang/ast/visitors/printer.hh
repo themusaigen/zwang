@@ -89,6 +89,12 @@ private:
     return output;
   }
 
+  [[nodiscard]]
+  auto accept(untyped_function_decl* node) -> string;
+
+  [[nodiscard]]
+  auto accept(typed_function_decl* node) -> string;
+
 private:
   void push_indent() { indent_ += 2; }
 

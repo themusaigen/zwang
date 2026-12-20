@@ -1,7 +1,8 @@
-block_statement [0..44)
-  variable_declaration [4..14) x i32
-    number [12..13) 2 i32
-  variable_declaration [17..27) y i32
-    number [25..26) 4 i32
-  variable_declaration [30..42) z i32
-    number [38..41) 420 i32
+function_declaration [0..45) main
+  block_statement [10..45)
+    variable_declaration [14..24) x i32
+      number [22..23) 2 i32
+    variable_declaration [27..37) y i32
+      number [35..36) 4 i32
+    expression_statement [40..43) undiscarded
+      number [40..43) 420 i32

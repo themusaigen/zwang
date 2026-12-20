@@ -47,6 +47,7 @@ private:
   void accept(ast::typed_expr_stmt* node);
   void accept(ast::typed_variable_decl* node);
   void accept(ast::typed_block_stmt* node);
+  void accept(ast::typed_function_decl* node);
 
   void new_line() { output_ << '\n'; }
 

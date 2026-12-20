@@ -33,14 +33,7 @@ auto generator::generate(typed_node* node) -> string {
   println("#include <stdio.h>");
   new_line();
 
-  println("int main() {");
-  push_indent();
-  {
-    dispatch(node);
-    println("return 0;");
-  }
-  pop_indent();
-  println("}");
+  dispatch(node);
   return std::move(output_).str();
 }
 
@@ -65,7 +58,7 @@ void generator::accept(typed_binary_expr* node) {
 }
 
 void generator::accept(typed_expr_stmt* node) {
-  print("int result = ");
+  print("return ");
   dispatch(node->expr);
   fmt::println(output_, ";");
 }
@@ -76,7 +69,7 @@ void generator::accept(typed_variable_decl* node) {
   fmt::println(output_, ";");
 }
 
-void generator::accept(ast::typed_block_stmt* node) {
+void generator::accept(typed_block_stmt* node) {
   println("{");
 
   push_indent();
@@ -87,4 +80,9 @@ void generator::accept(ast::typed_block_stmt* node) {
   }
   pop_indent();
   println("}");
+}
+
+void generator::accept(typed_function_decl* node) {
+  println("int {}()", node->symbol->name);
+  dispatch(node->body);
 }

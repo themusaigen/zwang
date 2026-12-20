@@ -41,6 +41,7 @@ enum class token_kind : u8 {
   semi,     // ;
 
   // Keywords
-  let
+  let,
+  fn
 };
 }

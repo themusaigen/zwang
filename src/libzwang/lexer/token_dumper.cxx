@@ -81,6 +81,8 @@ auto zwang::to_string(token_kind kind) -> string {
   // Keywords
   case token_kind::let:
     return "let";
+  case token_kind::fn:
+    return "fn";
   default:
     UNREACHABLE("to_string(token_kind)");
   }

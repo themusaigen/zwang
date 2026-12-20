@@ -30,6 +30,7 @@ enum class node_kind : u8 {
   expression_statement,
   variable_declaration,
   block_statement,
+  function_declaration,
 };
 
 [[nodiscard]]

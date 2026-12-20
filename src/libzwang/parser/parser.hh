@@ -55,6 +55,7 @@ public:
 
 private:
   [[nodiscard]] auto parse_declaration() -> ast::untyped_node*;
+  [[nodiscard]] auto parse_fn() -> ast::untyped_node*;
   [[nodiscard]] auto parse_block_stmt() -> ast::untyped_node*;
   [[nodiscard]] auto parse_variable_declaration() -> ast::untyped_node*;
   [[nodiscard]] auto parse_expr_stmt() -> ast::untyped_node*;

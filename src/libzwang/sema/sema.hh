@@ -73,6 +73,9 @@ private:
   auto accept(ast::untyped_block_stmt* node) -> ast::typed_node*;
 
   [[nodiscard]]
+  auto accept(ast::untyped_function_decl* node) -> ast::typed_node*;
+
+  [[nodiscard]]
   auto error(string message, source_span loc) -> ast::typed_node*;
 
   [[nodiscard]]

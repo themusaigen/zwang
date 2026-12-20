@@ -160,6 +160,13 @@ struct block_stmt : statement<Phase> {
   ZWANG_DEFINE_CLASSOF(node_kind::block_statement)
 };
 
+template <typename Phase>
+struct function_decl : declaration<Phase> {
+  node<Phase>* body{nullptr};
+
+  ZWANG_DEFINE_CLASSOF(node_kind::function_declaration)
+};
+
 template <typename Phase, typename F>
 [[nodiscard]]
 auto visit(node<Phase>* node, F&& visitor) {
@@ -176,6 +183,7 @@ auto visit(node<Phase>* node, F&& visitor) {
     ZWANG_HANDLE_CASE(node_kind::expression_statement, expr_stmt);
     ZWANG_HANDLE_CASE(node_kind::variable_declaration, variable_decl);
     ZWANG_HANDLE_CASE(node_kind::block_statement, block_stmt);
+    ZWANG_HANDLE_CASE(node_kind::function_declaration, function_decl);
   default:
     UNREACHABLE("visit(node<Phase>*, F&&)");
   }
@@ -201,6 +209,7 @@ using untyped_binary_expr = binary_expr<untyped>;
 using untyped_expr_stmt = expr_stmt<untyped>;
 using untyped_variable_decl = variable_decl<untyped>;
 using untyped_block_stmt = block_stmt<untyped>;
+using untyped_function_decl = function_decl<untyped>;
 
 using typed_node = node<typed>;
 using typed_error_node = error_node<typed>;
@@ -209,6 +218,7 @@ using typed_binary_expr = binary_expr<typed>;
 using typed_expr_stmt = expr_stmt<typed>;
 using typed_variable_decl = variable_decl<typed>;
 using typed_block_stmt = block_stmt<typed>;
+using typed_function_decl = function_decl<typed>;
 } // namespace zwang::ast
 
 #undef ZWANG_DEFINE_CLASSOF

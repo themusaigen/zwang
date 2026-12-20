@@ -178,3 +178,41 @@ auto printer::accept(typed_variable_decl* node) -> string {
   pop_indent();
   return output;
 }
+
+[[nodiscard]]
+auto printer::accept(untyped_function_decl* node) -> string {
+  string output;
+
+  output += format("{} [{}..{}) {} [{}..{})\n",
+                   to_string(node->kind),
+                   node->loc.start,
+                   node->loc.end,
+                   node->name.has_value() ? node->name->text : "<error>",
+                   node->name.has_value() ? node->name->loc.start : 0,
+                   node->name.has_value() ? node->name->loc.end : 0);
+
+  push_indent();
+  {
+    output += print(node->body);
+  }
+  pop_indent();
+  return output;
+}
+
+[[nodiscard]]
+auto printer::accept(typed_function_decl* node) -> string {
+  string output;
+
+  output += format("{} [{}..{}) {}\n",
+                   to_string(node->kind),
+                   node->loc.start,
+                   node->loc.end,
+                   node->symbol->name);
+
+  push_indent();
+  {
+    output += print(node->body);
+  }
+  pop_indent();
+  return output;
+}

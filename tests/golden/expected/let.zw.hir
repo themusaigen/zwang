@@ -1,2 +1,6 @@
-variable_declaration [0..18) result i32
-  number [13..17) 1337 i32
+function_declaration [0..38) main
+  block_statement [10..38)
+    variable_declaration [14..32) result i32
+      number [27..31) 1337 i32
+    expression_statement [35..36) undiscarded
+      number [35..36) 0 i32

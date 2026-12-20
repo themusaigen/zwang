@@ -109,6 +109,28 @@ auto sema::accept(ast::untyped_block_stmt* node) -> ast::typed_node* {
 }
 
 [[nodiscard]]
+auto sema::accept(untyped_function_decl* node) -> ast::typed_node* {
+  // Analyze `body` anyways, even when this declaration is ill-formed.
+  auto* body = analyze(node->body);
+
+  if (!node->name.has_value()) {
+    return error(node->loc);
+  }
+
+  auto* decl = hir_arena::alloc<typed_function_decl>();
+  decl->kind = node->kind;
+  decl->loc = node->loc;
+  decl->body = body;
+  decl->symbol =
+      st_->insert(symbol{.name = node->name->text,
+                         .type = nullptr,
+                         .kind = symbol_kind::func,
+                         .flags = {.is_mut = false, .is_used = false}});
+
+  return decl;
+}
+
+[[nodiscard]]
 auto sema::error(string message, source_span loc) -> ast::typed_node* {
   report(std::move(message), loc);
   return error(loc);

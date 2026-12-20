@@ -1,6 +1,6 @@
-{
+fn main() {
   let x = 2;
   let y = 4;
-  let z = 420;
+  420
 }
 
