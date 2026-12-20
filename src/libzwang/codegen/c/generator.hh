@@ -43,6 +43,7 @@ private:
 
   void accept(ast::typed_error_node* node);
   void accept(ast::typed_number_lit* node);
+  void accept(ast::typed_variable_expr* node);
   void accept(ast::typed_binary_expr* node);
   void accept(ast::typed_expr_stmt* node);
   void accept(ast::typed_variable_decl* node);

@@ -49,6 +49,22 @@ auto sema::accept(untyped_number_lit* node) -> typed_node* {
 }
 
 [[nodiscard]]
+auto sema::accept(ast::untyped_variable_expr* node) -> ast::typed_node* {
+  symbol* sym{nullptr};
+  if (sym = st_->contains(node->name); sym == nullptr) {
+    return error("use of undeclared identifier '" + string{node->name} + "'",
+                 node->loc);
+  }
+
+  auto* variable = hir_arena::alloc<typed_variable_expr>();
+  variable->kind = node->kind;
+  variable->loc = node->loc;
+  variable->symbol = sym;
+  variable->type = sym->type;
+  return variable;
+}
+
+[[nodiscard]]
 auto sema::accept(untyped_binary_expr* node) -> typed_node* {
   auto* binary = hir_arena::alloc<typed_binary_expr>();
   binary->kind = node->kind;

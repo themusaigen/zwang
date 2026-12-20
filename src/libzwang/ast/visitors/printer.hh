@@ -50,6 +50,12 @@ private:
   auto accept(typed_number_lit* node) -> string;
 
   [[nodiscard]]
+  auto accept(untyped_variable_expr* node) -> string;
+
+  [[nodiscard]]
+  auto accept(typed_variable_expr* node) -> string;
+
+  [[nodiscard]]
   auto accept(untyped_binary_expr* node) -> string;
 
   [[nodiscard]]

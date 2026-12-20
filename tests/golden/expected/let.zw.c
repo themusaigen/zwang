@@ -2,6 +2,6 @@
 
 int main()
 {
-  int result = 1337;
-  return 0;
+  int result = 2;
+  return result;
 }

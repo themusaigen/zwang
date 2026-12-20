@@ -49,6 +49,10 @@ void generator::accept(typed_number_lit* node) {
   output_ << std::to_string(node->value);
 }
 
+void generator::accept(ast::typed_variable_expr* node) {
+  output_ << node->symbol->name;
+}
+
 void generator::accept(typed_binary_expr* node) {
   fmt::print(output_, "(");
   dispatch(node->left);

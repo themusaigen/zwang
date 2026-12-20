@@ -26,6 +26,7 @@ namespace zwang::ast {
 enum class node_kind : u8 {
   error,
   number,
+  variable,
   binary,
   expression_statement,
   variable_declaration,

@@ -1,4 +1,4 @@
 fn main() {
-  let result = 1337;
-  0
+  let result = 2;
+  result
 }

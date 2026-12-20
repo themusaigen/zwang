@@ -40,6 +40,9 @@ public:
   void exit_scope();
 
   [[nodiscard]]
+  auto contains(string_view name) -> symbol*;
+
+  [[nodiscard]]
   auto insert(symbol sym) -> symbol*;
 };
 } // namespace zwang

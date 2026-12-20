@@ -39,6 +39,15 @@ void symbol_table::exit_scope() {
 }
 
 [[nodiscard]]
+auto symbol_table::contains(string_view name) -> symbol* {
+  if (auto it = symbols_.find(name); it != symbols_.end()) {
+    return it->second;
+  }
+
+  return nullptr;
+}
+
+[[nodiscard]]
 auto symbol_table::insert(symbol sym) -> symbol* {
   auto* out = hir_arena::alloc<symbol>();
   *out = sym;

@@ -30,6 +30,8 @@ auto ast::to_string(node_kind kind) -> string {
     return "<error>";
   case node_kind::number:
     return "number";
+  case node_kind::variable:
+    return "variable";
   case node_kind::binary:
     return "binary";
   case node_kind::expression_statement:

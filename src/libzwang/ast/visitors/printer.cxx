@@ -68,6 +68,25 @@ auto printer::accept(typed_number_lit* node) -> string {
 }
 
 [[nodiscard]]
+auto printer::accept(untyped_variable_expr* node) -> string {
+  return format("{} [{}..{}] {}",
+                to_string(node->kind),
+                node->loc.start,
+                node->loc.end,
+                node->name);
+}
+
+[[nodiscard]]
+auto printer::accept(typed_variable_expr* node) -> string {
+  return format("{} [{}..{}] {} {}",
+                to_string(node->kind),
+                node->loc.start,
+                node->loc.end,
+                node->symbol->name,
+                to_string(node->symbol->type));
+}
+
+[[nodiscard]]
 auto printer::accept(untyped_binary_expr* node) -> string {
   string output;
 

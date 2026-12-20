@@ -61,6 +61,9 @@ private:
   auto accept(ast::untyped_number_lit* node) -> ast::typed_node*;
 
   [[nodiscard]]
+  auto accept(ast::untyped_variable_expr* node) -> ast::typed_node*;
+
+  [[nodiscard]]
   auto accept(ast::untyped_binary_expr* node) -> ast::typed_node*;
 
   [[nodiscard]]

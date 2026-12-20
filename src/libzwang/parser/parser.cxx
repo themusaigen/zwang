@@ -184,7 +184,8 @@ auto parser::parse_variable_declaration() -> ast::untyped_node* {
   }
 }
 
-[[nodiscard]] auto parser::parse_expr_stmt() -> ast::untyped_node* {
+[[nodiscard]]
+auto parser::parse_expr_stmt() -> ast::untyped_node* {
   untyped_node* expr = parse_expression();
   if (expr->kind == node_kind::error) {
     synchronize();
@@ -248,6 +249,14 @@ auto parser::parse_primary() -> untyped_node* {
     literal->value = stream_.peek(-1).data;
     literal->loc = stream_.peek(-1).loc;
     return literal;
+  }
+
+  if (stream_.match(token_group::identifier)) {
+    auto* variable = ast_arena::alloc<untyped_variable_expr>();
+    variable->kind = node_kind::variable;
+    variable->name = stream_.peek(-1).data;
+    variable->loc = stream_.peek(-1).loc;
+    return variable;
   }
 
   if (stream_.match(token_kind::lparen)) {

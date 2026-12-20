@@ -62,6 +62,9 @@ struct node_traits<untyped> {
   struct declaration_base {
     maybe<identifier_lit> name{};
   };
+  struct variable_base {
+    string_view name{};
+  };
 
   using number_t = string_view;
 };
@@ -72,6 +75,9 @@ struct node_traits<typed> {
     struct type* type{nullptr};
   };
   struct declaration_base {
+    struct symbol* symbol{nullptr};
+  };
+  struct variable_base {
     struct symbol* symbol{nullptr};
   };
 
@@ -123,6 +129,11 @@ struct number_lit : expression<Phase> {
   node_traits<Phase>::number_t value{};
 
   ZWANG_DEFINE_CLASSOF(node_kind::number)
+};
+
+template <typename Phase>
+struct variable_expr : expression<Phase>, node_traits<Phase>::variable_base {
+  ZWANG_DEFINE_CLASSOF(node_kind::variable)
 };
 
 enum class operation_kind : u8 { none, add, sub, div, mul };
@@ -179,6 +190,7 @@ auto visit(node<Phase>* node, F&& visitor) {
   switch (node->kind) {
     ZWANG_HANDLE_CASE(node_kind::error, error_node);
     ZWANG_HANDLE_CASE(node_kind::number, number_lit);
+    ZWANG_HANDLE_CASE(node_kind::variable, variable_expr);
     ZWANG_HANDLE_CASE(node_kind::binary, binary_expr);
     ZWANG_HANDLE_CASE(node_kind::expression_statement, expr_stmt);
     ZWANG_HANDLE_CASE(node_kind::variable_declaration, variable_decl);
@@ -205,6 +217,7 @@ namespace zwang::ast {
 using untyped_node = node<untyped>;
 using untyped_error_node = error_node<untyped>;
 using untyped_number_lit = number_lit<untyped>;
+using untyped_variable_expr = variable_expr<untyped>;
 using untyped_binary_expr = binary_expr<untyped>;
 using untyped_expr_stmt = expr_stmt<untyped>;
 using untyped_variable_decl = variable_decl<untyped>;
@@ -214,6 +227,7 @@ using untyped_function_decl = function_decl<untyped>;
 using typed_node = node<typed>;
 using typed_error_node = error_node<typed>;
 using typed_number_lit = number_lit<typed>;
+using typed_variable_expr = variable_expr<typed>;
 using typed_binary_expr = binary_expr<typed>;
 using typed_expr_stmt = expr_stmt<typed>;
 using typed_variable_decl = variable_decl<typed>;
