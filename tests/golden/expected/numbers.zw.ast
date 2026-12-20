@@ -1,2 +1,2 @@
-expr_stmt [0..10) undiscarded
+expression_statement [0..10) undiscarded
   number [0..10) "1234567890"

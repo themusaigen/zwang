@@ -49,7 +49,7 @@ auto printer::accept(typed_error_node* node) -> string {
                 node->loc.end);
 }
 [[nodiscard]]
-auto printer::accept(untyped_number_literal* node) -> string {
+auto printer::accept(untyped_number_lit* node) -> string {
   return format("{} [{}..{}) {:?}",
                 to_string(node->kind),
                 node->loc.start,
@@ -58,7 +58,7 @@ auto printer::accept(untyped_number_literal* node) -> string {
 }
 
 [[nodiscard]]
-auto printer::accept(typed_number_literal* node) -> string {
+auto printer::accept(typed_number_lit* node) -> string {
   return format("{} [{}..{}) {} {}",
                 to_string(node->kind),
                 node->loc.start,
@@ -68,7 +68,7 @@ auto printer::accept(typed_number_literal* node) -> string {
 }
 
 [[nodiscard]]
-auto printer::accept(untyped_binary_expression* node) -> string {
+auto printer::accept(untyped_binary_expr* node) -> string {
   string output;
 
   output += format("{} [{}..{}) {}\n",
@@ -86,7 +86,7 @@ auto printer::accept(untyped_binary_expression* node) -> string {
 }
 
 [[nodiscard]]
-auto printer::accept(typed_binary_expression* node) -> string {
+auto printer::accept(typed_binary_expr* node) -> string {
   string output;
 
   output += format("{} [{}..{}) {} {}\n",
@@ -105,7 +105,7 @@ auto printer::accept(typed_binary_expression* node) -> string {
 }
 
 [[nodiscard]]
-auto printer::accept(untyped_expression_statement* node) -> string {
+auto printer::accept(untyped_expr_stmt* node) -> string {
   string output;
 
   output += format("{} [{}..{}) {}\n",
@@ -123,7 +123,7 @@ auto printer::accept(untyped_expression_statement* node) -> string {
 }
 
 [[nodiscard]]
-auto printer::accept(typed_expression_statement* node) -> string {
+auto printer::accept(typed_expr_stmt* node) -> string {
   string output;
 
   output += format("{} [{}..{}) {}\n",
@@ -141,7 +141,7 @@ auto printer::accept(typed_expression_statement* node) -> string {
 }
 
 [[nodiscard]]
-auto printer::accept(untyped_variable_declaration* node) -> string {
+auto printer::accept(untyped_variable_decl* node) -> string {
   string output;
 
   output += format("{} [{}..{}) {} [{}..{})\n",
@@ -161,7 +161,7 @@ auto printer::accept(untyped_variable_declaration* node) -> string {
 }
 
 [[nodiscard]]
-auto printer::accept(typed_variable_declaration* node) -> string {
+auto printer::accept(typed_variable_decl* node) -> string {
   string output;
 
   output += format("{} [{}..{}) {} {}\n",

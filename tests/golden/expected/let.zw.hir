@@ -1,2 +1,2 @@
-variable_decl [0..18) result i32
+variable_declaration [0..18) result i32
   number [13..17) 1337 i32

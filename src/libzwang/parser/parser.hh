@@ -61,7 +61,7 @@ private:
   [[nodiscard]] auto parse_statement() -> ast::untyped_node*;
   [[nodiscard]] auto parse_expression(usz precedence = 0) -> ast::untyped_node*;
   [[nodiscard]] auto parse_primary() -> ast::untyped_node*;
-  [[nodiscard]] auto parse_identifier() -> ast::identifier_literal;
+  [[nodiscard]] auto parse_identifier() -> ast::identifier_lit;
 
   void synchronize();
 

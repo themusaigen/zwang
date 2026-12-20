@@ -40,9 +40,9 @@ auto parser::parse_declaration() -> ast::untyped_node* {
 [[nodiscard]]
 auto parser::parse_statement() -> ast::untyped_node* {
   if (stream_.match(token_kind::let)) {
-    auto* decl = ast_arena::alloc<untyped_variable_declaration>();
+    auto* decl = ast_arena::alloc<untyped_variable_decl>();
     decl->loc.start = stream_.peek(-1).loc.start;
-    decl->kind = node_kind::variable_decl;
+    decl->kind = node_kind::variable_declaration;
     decl->name = parse_identifier();
 
     if (decl->name.text.empty()) {
@@ -77,8 +77,8 @@ auto parser::parse_statement() -> ast::untyped_node* {
     return expr;
   }
 
-  auto* stmt = ast_arena::alloc<untyped_expression_statement>();
-  stmt->kind = node_kind::expr_stmt;
+  auto* stmt = ast_arena::alloc<untyped_expr_stmt>();
+  stmt->kind = node_kind::expression_statement;
   stmt->expr = expr;
   stmt->discarded = stream_.match(token_kind::semi);
   stmt->loc = expr->loc;
@@ -112,7 +112,7 @@ auto parser::parse_expression(usz precedence) -> untyped_node* {
 
     stream_.advance();
 
-    auto* binary = ast_arena::alloc<untyped_binary_expression>();
+    auto* binary = ast_arena::alloc<untyped_binary_expr>();
     binary->kind = node_kind::binary;
     binary->op = to_operation_kind(stream_.peek(-1).kind);
     binary->left = lhs;
@@ -129,7 +129,7 @@ auto parser::parse_expression(usz precedence) -> untyped_node* {
 [[nodiscard]]
 auto parser::parse_primary() -> untyped_node* {
   if (stream_.match(token_group::number)) {
-    auto* literal = ast_arena::alloc<untyped_number_literal>();
+    auto* literal = ast_arena::alloc<untyped_number_lit>();
     literal->kind = node_kind::number;
     literal->value = stream_.peek(-1).data;
     literal->loc = stream_.peek(-1).loc;
@@ -137,12 +137,23 @@ auto parser::parse_primary() -> untyped_node* {
   }
 
   if (stream_.match(token_kind::lparen)) {
+    u32 start = stream_.peek(-1).loc.start;
+
     untyped_node* expr = parse_expression();
+
+    // (2 + 2              (2 + 2
+    //  ^___^ expanding to ^____^
+    expr->loc.start = start;
     if (!stream_.match(token_kind::rparen)) {
       if (expr->kind != node_kind::error) {
         report("expected ')'");
       }
+    } else {
+      // (2 + 2)                                 (2 + 2)
+      // ^____^ if found ')', then can expand to ^_____^
+      expr->loc.end = stream_.peek(-1).loc.end;
     }
+
     return expr;
   }
 
@@ -150,7 +161,7 @@ auto parser::parse_primary() -> untyped_node* {
 }
 
 [[nodiscard]]
-auto parser::parse_identifier() -> identifier_literal {
+auto parser::parse_identifier() -> identifier_lit {
   if (!stream_.match(token_group::identifier)) {
     report("expected identifier");
     return {};

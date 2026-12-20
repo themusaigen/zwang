@@ -63,16 +63,16 @@ private:
   auto accept(ast::untyped_error_node* node) -> ast::typed_node*;
 
   [[nodiscard]]
-  auto accept(ast::untyped_number_literal* node) -> ast::typed_node*;
+  auto accept(ast::untyped_number_lit* node) -> ast::typed_node*;
 
   [[nodiscard]]
-  auto accept(ast::untyped_binary_expression* node) -> ast::typed_node*;
+  auto accept(ast::untyped_binary_expr* node) -> ast::typed_node*;
 
   [[nodiscard]]
-  auto accept(ast::untyped_expression_statement* node) -> ast::typed_node*;
+  auto accept(ast::untyped_expr_stmt* node) -> ast::typed_node*;
 
   [[nodiscard]]
-  auto accept(ast::untyped_variable_declaration* node) -> ast::typed_node*;
+  auto accept(ast::untyped_variable_decl* node) -> ast::typed_node*;
 
   [[nodiscard]]
   auto report(string message, source_span loc) -> ast::typed_node* {

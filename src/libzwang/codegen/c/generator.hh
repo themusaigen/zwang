@@ -36,16 +36,16 @@ private:
   auto accept(ast::typed_error_node* node) -> string;
 
   [[nodiscard]]
-  auto accept(ast::typed_number_literal* node) -> string;
+  auto accept(ast::typed_number_lit* node) -> string;
 
   [[nodiscard]]
-  auto accept(ast::typed_binary_expression* node) -> string;
+  auto accept(ast::typed_binary_expr* node) -> string;
 
   [[nodiscard]]
-  auto accept(ast::typed_expression_statement* node) -> string;
+  auto accept(ast::typed_expr_stmt* node) -> string;
 
   [[nodiscard]]
-  auto accept(ast::typed_variable_declaration* node) -> string;
+  auto accept(ast::typed_variable_decl* node) -> string;
 };
 
 [[nodiscard]]

@@ -32,10 +32,10 @@ auto ast::to_string(node_kind kind) -> string {
     return "number";
   case node_kind::binary:
     return "binary";
-  case node_kind::expr_stmt:
-    return "expr_stmt";
-  case node_kind::variable_decl:
-    return "variable_decl";
+  case node_kind::expression_statement:
+    return "expression_statement";
+  case node_kind::variable_declaration:
+    return "variable_declaration";
   default:
     UNREACHABLE("to_string(node_kind)");
   }

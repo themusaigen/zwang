@@ -1,7 +1,7 @@
-expr_stmt [1..15) undiscarded
-  binary [1..15) mul
-    binary [1..11) div
-      binary [1..6) add
+expression_statement [0..15) undiscarded
+  binary [0..15) mul
+    binary [0..11) div
+      binary [0..7) add
         number [1..2) "4"
         number [5..6) "4"
       number [10..11) "4"

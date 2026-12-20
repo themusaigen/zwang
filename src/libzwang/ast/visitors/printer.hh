@@ -44,28 +44,28 @@ private:
   auto accept(typed_error_node* node) -> string;
 
   [[nodiscard]]
-  auto accept(untyped_number_literal* node) -> string;
+  auto accept(untyped_number_lit* node) -> string;
 
   [[nodiscard]]
-  auto accept(typed_number_literal* node) -> string;
+  auto accept(typed_number_lit* node) -> string;
 
   [[nodiscard]]
-  auto accept(untyped_binary_expression* node) -> string;
+  auto accept(untyped_binary_expr* node) -> string;
 
   [[nodiscard]]
-  auto accept(typed_binary_expression* node) -> string;
+  auto accept(typed_binary_expr* node) -> string;
 
   [[nodiscard]]
-  auto accept(untyped_expression_statement* node) -> string;
+  auto accept(untyped_expr_stmt* node) -> string;
 
   [[nodiscard]]
-  auto accept(typed_expression_statement* node) -> string;
+  auto accept(typed_expr_stmt* node) -> string;
 
   [[nodiscard]]
-  auto accept(untyped_variable_declaration* node) -> string;
+  auto accept(untyped_variable_decl* node) -> string;
 
   [[nodiscard]]
-  auto accept(typed_variable_declaration* node) -> string;
+  auto accept(typed_variable_decl* node) -> string;
 
 private:
   void push_indent() { indent_ += 2; }

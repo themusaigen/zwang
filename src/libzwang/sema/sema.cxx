@@ -38,8 +38,8 @@ auto sema::accept(untyped_error_node* node) -> typed_node* {
 }
 
 [[nodiscard]]
-auto sema::accept(untyped_number_literal* node) -> typed_node* {
-  auto* literal = hir_arena::alloc<typed_number_literal>();
+auto sema::accept(untyped_number_lit* node) -> typed_node* {
+  auto* literal = hir_arena::alloc<typed_number_lit>();
   literal->kind = node->kind;
   literal->value = std::stoi(node->value.data());
   literal->type = tt_->int32();
@@ -48,8 +48,8 @@ auto sema::accept(untyped_number_literal* node) -> typed_node* {
 }
 
 [[nodiscard]]
-auto sema::accept(untyped_binary_expression* node) -> typed_node* {
-  auto* binary = hir_arena::alloc<typed_binary_expression>();
+auto sema::accept(untyped_binary_expr* node) -> typed_node* {
+  auto* binary = hir_arena::alloc<typed_binary_expr>();
   binary->kind = node->kind;
   binary->op = node->op;
   binary->left = analyze(node->left);
@@ -60,8 +60,8 @@ auto sema::accept(untyped_binary_expression* node) -> typed_node* {
 }
 
 [[nodiscard]]
-auto sema::accept(untyped_expression_statement* node) -> typed_node* {
-  auto* stmt = hir_arena::alloc<typed_expression_statement>();
+auto sema::accept(untyped_expr_stmt* node) -> typed_node* {
+  auto* stmt = hir_arena::alloc<typed_expr_stmt>();
   stmt->kind = node->kind;
   stmt->loc = node->loc;
   stmt->expr = analyze(node->expr);
@@ -69,8 +69,8 @@ auto sema::accept(untyped_expression_statement* node) -> typed_node* {
 }
 
 [[nodiscard]]
-auto sema::accept(untyped_variable_declaration* node) -> typed_node* {
-  auto* decl = hir_arena::alloc<typed_variable_declaration>();
+auto sema::accept(untyped_variable_decl* node) -> typed_node* {
+  auto* decl = hir_arena::alloc<typed_variable_decl>();
   decl->kind = node->kind;
   decl->loc = node->loc;
   decl->initializer = analyze(node->initializer);

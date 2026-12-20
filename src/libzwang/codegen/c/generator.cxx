@@ -52,7 +52,7 @@ auto generator::accept(typed_error_node* /*node*/) -> string {
 }
 
 [[nodiscard]]
-auto generator::accept(typed_binary_expression* node) -> string {
+auto generator::accept(typed_binary_expr* node) -> string {
   return fmt::format("({} {} {})",
                      dispatch(node->left),
                      to_operator(node->op),
@@ -60,17 +60,17 @@ auto generator::accept(typed_binary_expression* node) -> string {
 }
 
 [[nodiscard]]
-auto generator::accept(typed_expression_statement* node) -> string {
+auto generator::accept(typed_expr_stmt* node) -> string {
   return fmt::format("int result = {};", dispatch(node->expr));
 }
 
 [[nodiscard]]
-auto generator::accept(typed_variable_declaration* node) -> string {
+auto generator::accept(typed_variable_decl* node) -> string {
   return fmt::format(
       "int {} = {};", node->symbol->name, dispatch(node->initializer));
 }
 
 [[nodiscard]]
-auto generator::accept(typed_number_literal* node) -> string {
+auto generator::accept(typed_number_lit* node) -> string {
   return std::to_string(node->value);
 }

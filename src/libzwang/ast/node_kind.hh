@@ -23,7 +23,13 @@
 #include <core/types/string.hh>
 
 namespace zwang::ast {
-enum class node_kind : u8 { error, number, binary, expr_stmt, variable_decl };
+enum class node_kind : u8 {
+  error,
+  number,
+  binary,
+  expression_statement,
+  variable_declaration
+};
 
 [[nodiscard]]
 auto to_string(node_kind kind) -> string;
