@@ -52,12 +52,6 @@ public:
   [[nodiscard]]
   auto analyze(ast::untyped_node* node) -> ast::typed_node*;
 
-  [[nodiscard]]
-  static auto analyze(ast::untyped_node* node,
-                      symbol_table* st,
-                      type_table* tt,
-                      reporter_type reporter = nullptr) -> ast::typed_node*;
-
 private:
   [[nodiscard]]
   auto accept(ast::untyped_error_node* node) -> ast::typed_node*;
@@ -88,4 +82,10 @@ private:
     return node;
   }
 };
+
+[[nodiscard]]
+auto analyze(ast::untyped_node* node,
+             symbol_table* st,
+             type_table* tt,
+             sema::reporter_type reporter = nullptr) -> ast::typed_node*;
 } // namespace zwang

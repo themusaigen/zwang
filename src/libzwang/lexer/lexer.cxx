@@ -109,7 +109,8 @@ auto lexer::next() -> token {
 }
 
 [[nodiscard]]
-auto lexer::lex(string_view data, reporter_type reporter) -> vector<token> {
+auto zwang::lex(string_view data, lexer::reporter_type reporter)
+    -> vector<token> {
   vector<token> result{};
   lexer lexer{data, std::move(reporter)};
 

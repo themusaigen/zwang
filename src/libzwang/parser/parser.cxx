@@ -205,8 +205,8 @@ auto parser::error(source_span loc) -> ast::untyped_node* {
   return node;
 }
 
-auto parser::parse(vector<token> tokens, reporter_type reporter)
+[[nodiscard]]
+auto zwang::parse(vector<token> tokens, parser::reporter_type reporter)
     -> ast::untyped_node* {
-  parser parser{std::move(tokens), reporter};
-  return parser.parse_program();
+  return parser{std::move(tokens), std::move(reporter)}.parse_program();
 }

@@ -48,12 +48,12 @@ $(TCC_STAMP): $(TCC_DIR)/libtcc.h
 	@$(call MKDIR,$(TCC_INC))
 	$(Q)$(call COPY,$<,$@)
 
-$(LIBTCC): $(TCC_STAMP)
+$(LIBTCC): | $(TCC_STAMP)
 	$(LIBTCC_BUILD)
 
 tcc-clean:
 	$(call RD,$(TCC_INC))
-	@$(call IF_NOT_EXIST,$(TCC_DIR)/Makefile,$(MAKE) -C $(TCC_DIR) distclean)
+	@$(call IF_EXIST,$(TCC_DIR)/Makefile,$(MAKE) -C $(TCC_DIR) distclean)
 
 tcc-clean-all:
 	$(call RD,$(TCC_DIR))

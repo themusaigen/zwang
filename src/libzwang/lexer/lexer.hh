@@ -37,9 +37,9 @@ public:
     string_view cause;
   };
 
-private:
   using reporter_type = function<void(error)>;
 
+private:
   charstream stream_{};
   reporter_type reporter_{nullptr};
 
@@ -50,10 +50,6 @@ public:
 
   [[nodiscard]]
   auto next() -> token;
-
-  [[nodiscard]]
-  static auto lex(string_view data, reporter_type reporter = nullptr)
-      -> vector<token>;
 
 private:
   [[nodiscard]] auto pos() const noexcept -> u32 { return stream_.offset(); }
@@ -98,4 +94,8 @@ private:
     return tok;
   }
 };
+
+[[nodiscard]]
+auto lex(string_view data, lexer::reporter_type reporter = nullptr)
+    -> vector<token>;
 } // namespace zwang

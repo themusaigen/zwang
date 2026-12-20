@@ -177,8 +177,8 @@ auto main(int argc, char** argv) -> int {
   };
 
   /* Lexing. */
-  vector<token> tokens = lexer::lex(
-      manager.content(file_id), [file_id, &diags](lexer::error error) {
+  vector<token> tokens =
+      lex(manager.content(file_id), [file_id, &diags](lexer::error error) {
         diags.report(diagnostic{.message = std::move(error.message),
                                 .info = {.file = file_id, .loc = error.loc}});
       });
@@ -198,7 +198,7 @@ auto main(int argc, char** argv) -> int {
 
   /* Parsing. */
   ast::untyped_node* untyped =
-      parser::parse(tokens, [file_id, &diags](parser::diagnostic diag) {
+      parse(tokens, [file_id, &diags](parser::diagnostic diag) {
         diags.report(diagnostic{.message = std::move(diag.message),
                                 .info = {.file = file_id, .loc = diag.loc}});
       });
@@ -221,7 +221,7 @@ auto main(int argc, char** argv) -> int {
   symbol_table st{};
 
   ast::typed_node* typed =
-      sema::analyze(untyped, &st, &tt, [file_id, &diags](sema::error error) {
+      analyze(untyped, &st, &tt, [file_id, &diags](sema::error error) {
         diags.report(diagnostic{.message = std::move(error.message),
                                 .info = {.file = file_id, .loc = error.loc}});
       });

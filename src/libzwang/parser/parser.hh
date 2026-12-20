@@ -52,10 +52,6 @@ public:
   [[nodiscard]]
   auto parse_program() -> ast::untyped_node*;
 
-  [[nodiscard]]
-  static auto parse(vector<token> tokens, reporter_type reporter = nullptr)
-      -> ast::untyped_node*;
-
 private:
   [[nodiscard]] auto parse_declaration() -> ast::untyped_node*;
   [[nodiscard]] auto parse_statement() -> ast::untyped_node*;
@@ -73,4 +69,8 @@ private:
   [[nodiscard]]
   auto error(source_span loc) -> ast::untyped_node*;
 };
+
+[[nodiscard]]
+auto parse(vector<token> tokens, parser::reporter_type reporter = nullptr)
+    -> ast::untyped_node*;
 } // namespace zwang

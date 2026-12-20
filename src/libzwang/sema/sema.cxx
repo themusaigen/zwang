@@ -84,9 +84,9 @@ auto sema::accept(untyped_variable_decl* node) -> typed_node* {
 }
 
 [[nodiscard]]
-auto sema::analyze(untyped_node* node,
-                   symbol_table* st,
-                   type_table* tt,
-                   reporter_type reporter) -> typed_node* {
+auto zwang::analyze(untyped_node* node,
+                    symbol_table* st,
+                    type_table* tt,
+                    sema::reporter_type reporter) -> typed_node* {
   return sema{st, tt, std::move(reporter)}.analyze(node);
 }

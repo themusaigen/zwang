@@ -24,7 +24,8 @@ ifeq ($(OS),Windows_NT)
 	.SHELLFLAGS := /C
 	MKDIR = if not exist "$(subst /,\,$(1))" mkdir "$(subst /,\,$(1))"
 	RD = if exist "$(subst /,\,$(1))" rd /s /q "$(subst /,\,$(1))"
-	IF_NOT_EXIST = if not exist "$(subst /,\,$(1))" $(2)
+	IF_NOT_EXIST = if not exist "$(subst /,\,$(1))" ($(2))
+	IF_EXIST = if exist "$(subst /,\,$(1))" ($(2))
 	COPY = copy /y "$(subst /,\,$(1))" "$(subst /,\,$(2))" >NUL
 	COPY_DIR = xcopy /e /i /y /q "$(subst /,\,$(1))" "$(subst /,\,$(2))" >NUL
 	TOUCH = type nul > "$(subst /,\,$(1))"
@@ -35,6 +36,7 @@ else
 	MKDIR = mkdir -p "$(1)"
 	RD = rm -rf "$(1)"
 	IF_NOT_EXIST = if [ ! -e "$(1)" ]; then $(2); fi
+	IF_EXIST = if [ -e "$(1)" ]; then $(2); fi
 	COPY = if [ -e "$(1)" ]; then mkdir -p "$$(dirname "$(2)")" && cp -f "$(1)" "$(2)"; fi
 	COPY_DIR = if [ -d "$(1)" ]; then mkdir -p "$(2)" && cp -rf "$(1)/." "$(2)/"; fi
 	TOUCH = touch "$(1)"
