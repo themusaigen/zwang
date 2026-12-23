@@ -19,37 +19,8 @@
 
 #pragma once
 
-#include <core/types/memory_resource.hh>
-#include <core/types/span.hh>
-
-#include <cstring>
-#include <memory>
-#include <utility>
+#include <memory/arena.hh>
 
 namespace zwang {
-class ast_arena {
-private:
-  static inline thread_local monotonic_buffer_resource arena_{};
-
-public:
-  template <typename T, typename... Args>
-  [[nodiscard]]
-  static auto alloc(Args&&... args) -> T* {
-    void* ptr = arena_.allocate(sizeof(T), alignof(T));
-    return std::construct_at(static_cast<T*>(ptr), std::forward<Args>(args)...);
-  }
-
-  template <typename T>
-  [[nodiscard]]
-  static auto alloc_span(span<T> items) -> span<T> {
-    if (items.empty()) {
-      return {};
-    }
-
-    auto* ptr =
-        static_cast<T*>(arena_.allocate(sizeof(T) * items.size(), alignof(T)));
-    std::memcpy(ptr, items.data(), sizeof(T) * items.size());
-    return span<T>{ptr, items.size()};
-  };
-};
+class ast_arena : public arena {};
 } // namespace zwang

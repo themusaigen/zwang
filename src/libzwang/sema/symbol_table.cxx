@@ -17,8 +17,9 @@
  * limitations under the License.
  */
 
-#include <memory/hir_arena.hh>
 #include <sema/symbol_table.hh>
+
+#include <memory/arena.hh>
 
 using namespace zwang;
 
@@ -49,7 +50,7 @@ auto symbol_table::contains(string_view name) -> symbol* {
 
 [[nodiscard]]
 auto symbol_table::insert(symbol sym) -> symbol* {
-  auto* out = hir_arena::alloc<symbol>();
+  auto* out = arena::alloc<symbol>();
   *out = sym;
   out->depth = depth_;
 

@@ -19,7 +19,7 @@
 
 #include <sema/type_table.hh>
 
-#include <memory/hir_arena.hh>
+#include <memory/arena.hh>
 
 using namespace zwang;
 
@@ -35,5 +35,5 @@ type_table::type_table() {
 
 [[nodiscard]]
 auto type_table::new_type() -> type* {
-  return hir_arena::alloc<type>(type{.id = static_cast<u32>(next_id_++)});
+  return arena::alloc<type>(type{.id = static_cast<u32>(next_id_++)});
 }
