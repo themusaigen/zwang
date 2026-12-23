@@ -1,7 +1,0 @@
-[0..2) keyword::fn "fn"
-[3..7) identifier "main"
-[7..8) symbol::lparen "("
-[8..9) symbol::rparen ")"
-[10..11) symbol::lcurly "{"
-[11..12) symbol::rcurly "}"
-[13..13) <EOF> ""

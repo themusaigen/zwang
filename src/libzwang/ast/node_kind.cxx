@@ -38,8 +38,8 @@ auto ast::to_string(node_kind kind) -> string {
     return "expression_statement";
   case node_kind::variable_declaration:
     return "variable_declaration";
-  case node_kind::block_statement:
-    return "block_statement";
+  case node_kind::block:
+    return "block";
   case node_kind::function_declaration:
     return "function_declaration";
   default:

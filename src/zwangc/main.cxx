@@ -245,9 +245,10 @@ auto main(int argc, char** argv) -> int {
 
   if (config.emit_c) {
     file::write(auto(abs_path).concat(".c"), c_code);
-    if (has_errors) {
-      return 1;
-    }
+  }
+
+  if (has_errors) {
+    return 1;
   }
 
   /* Compiling. */

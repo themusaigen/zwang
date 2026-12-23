@@ -49,7 +49,7 @@ void generator::accept(typed_number_lit* node) {
   output_ << std::to_string(node->value);
 }
 
-void generator::accept(ast::typed_variable_expr* node) {
+void generator::accept(typed_variable_expr* node) {
   output_ << node->symbol->name;
 }
 
@@ -73,7 +73,7 @@ void generator::accept(typed_variable_decl* node) {
   fmt::println(output_, ";");
 }
 
-void generator::accept(typed_block_stmt* node) {
+void generator::accept(typed_block_expr* node) {
   println("{");
 
   push_indent();

@@ -1,5 +1,5 @@
 function_declaration [0..40) main
-  block_statement [10..40)
+  block [10..40)
     variable_declaration [14..29) result i32
       number [27..28) 2 i32
     expression_statement [32..38) undiscarded

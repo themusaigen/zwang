@@ -30,7 +30,7 @@ enum class node_kind : u8 {
   binary,
   expression_statement,
   variable_declaration,
-  block_statement,
+  block,
   function_declaration,
 };
 

@@ -98,25 +98,29 @@ auto sema::accept(untyped_variable_decl* node) -> typed_node* {
   decl->kind = node->kind;
   decl->loc = node->loc;
   decl->initializer = initializer;
-  decl->symbol = st_->insert(
-      symbol{.name = node->name->text,
-             .type = static_cast<expression<typed>*>(decl->initializer)->type,
-             .kind = symbol_kind::var,
-             .flags = {.is_mut = false, .is_used = false}});
+  decl->symbol =
+      st_->insert(symbol{.name = node->name->text,
+                         .type = as_expr(decl->initializer)->type,
+                         .kind = symbol_kind::var,
+                         .flags = {.is_mut = false, .is_used = false}});
 
   return decl;
 }
 
 [[nodiscard]]
-auto sema::accept(ast::untyped_block_stmt* node) -> ast::typed_node* {
-  auto* block = hir_arena::alloc<typed_block_stmt>();
+auto sema::accept(ast::untyped_block_expr* node) -> ast::typed_node* {
+  auto* block = hir_arena::alloc<typed_block_expr>();
   block->kind = node->kind;
   block->loc = node->loc;
+
+  st_->enter_scope();
 
   const usz scratch_checkpoint{scratch_buffer_.size()};
   for (auto* item : node->body) {
     scratch_buffer_.push_back(analyze(item));
   }
+
+  st_->exit_scope();
 
   block->body =
       hir_arena::alloc_span(span{scratch_buffer_}.subspan(scratch_checkpoint));

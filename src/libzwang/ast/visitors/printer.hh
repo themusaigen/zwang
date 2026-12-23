@@ -75,7 +75,7 @@ private:
 
   template <typename Phase>
   [[nodiscard]]
-  auto accept(block_stmt<Phase>* node) -> string {
+  auto accept(block_expr<Phase>* node) -> string {
     string output;
 
     output += format(

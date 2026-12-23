@@ -1,5 +1,5 @@
 function_declaration [0..31) main
-  block_statement [10..31)
+  block [10..31)
     expression_statement [14..29) undiscarded
       binary [14..29) mul i32
         binary [14..25) div i32

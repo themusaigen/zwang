@@ -77,7 +77,7 @@ auto parser::parse_fn() -> ast::untyped_node* {
   if (stream_.check(token_kind::lcurly)) {
     auto* decl = ast_arena::alloc<untyped_function_decl>();
     decl->kind = node_kind::function_declaration;
-    decl->body = parse_block_stmt();
+    decl->body = parse_block();
     decl->name = std::move(identifier);
     decl->loc = loc;
     decl->loc.end = decl->body->loc.end;
@@ -92,10 +92,6 @@ auto parser::parse_fn() -> ast::untyped_node* {
 
 [[nodiscard]]
 auto parser::parse_statement() -> ast::untyped_node* {
-  if (stream_.check(token_kind::lcurly)) {
-    return parse_block_stmt();
-  }
-
   if (stream_.check(token_kind::let)) {
     return parse_variable_declaration();
   }
@@ -104,7 +100,7 @@ auto parser::parse_statement() -> ast::untyped_node* {
 }
 
 [[nodiscard]]
-auto parser::parse_block_stmt() -> ast::untyped_node* {
+auto parser::parse_block() -> ast::untyped_node* {
   if (!stream_.match(token_kind::lcurly)) {
     auto* err = error("expected '{'");
     synchronize();
@@ -135,8 +131,8 @@ auto parser::parse_block_stmt() -> ast::untyped_node* {
     }
   }
 
-  auto* block = ast_arena::alloc<untyped_block_stmt>();
-  block->kind = node_kind::block_statement;
+  auto* block = ast_arena::alloc<untyped_block_expr>();
+  block->kind = node_kind::block;
   block->loc = loc;
   block->body =
       ast_arena::alloc_span(span{scratch_buffer_}.subspan(scratch_checkpoint));
@@ -257,6 +253,10 @@ auto parser::parse_primary() -> untyped_node* {
     variable->name = stream_.peek(-1).data;
     variable->loc = stream_.peek(-1).loc;
     return variable;
+  }
+
+  if (stream_.check(token_kind::lcurly)) {
+    return parse_block();
   }
 
   if (stream_.match(token_kind::lparen)) {
