@@ -30,6 +30,8 @@ private:
   usz next_id_{};
 
   type* error_type_{nullptr};
+  type* unit_type_{nullptr};
+  type* label_type_{nullptr};
   type* int32_type_{nullptr};
 
 public:
@@ -38,6 +40,16 @@ public:
   [[nodiscard]]
   auto error() -> type* {
     return error_type_;
+  }
+
+  [[nodiscard]]
+  auto unit() -> type* {
+    return unit_type_;
+  }
+
+  [[nodiscard]]
+  auto label() -> type* {
+    return label_type_;
   }
 
   [[nodiscard]]

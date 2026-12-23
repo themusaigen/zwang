@@ -24,15 +24,18 @@
 #include <core/types/variant.hh>
 
 namespace zwang {
-enum class type_kind : u8 { error, integer };
+enum class type_kind : u8 { error, unit, label, integer };
 
 struct type {
+  struct error {};
+  struct unit {};
+  struct label {};
   struct integer {
     u8 bits{0};
     bool is_signed{false};
   };
 
-  variant<monostate, integer> info{};
+  variant<error, unit, label, integer> info{};
   u32 id{};
   u32 size{};
   u32 alignment{};

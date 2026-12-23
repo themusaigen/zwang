@@ -25,7 +25,13 @@ using namespace zwang;
 
 type_table::type_table() {
   error_type_ = new_type();
-  error_type_->info = monostate{};
+  error_type_->info = type::error{};
+
+  unit_type_ = new_type();
+  unit_type_->info = type::unit{};
+
+  label_type_ = new_type();
+  label_type_->info = type::label{};
 
   int32_type_ = new_type();
   int32_type_->info = type::integer{.bits = 32, .is_signed = true};

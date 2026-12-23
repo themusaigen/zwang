@@ -30,6 +30,10 @@ auto zwang::to_string(const type* type) -> string {
   switch (type->kind()) {
   case type_kind::error:
     return "<error>";
+  case type_kind::unit:
+    return "void";
+  case type_kind::label:
+    return "label";
   case type_kind::integer:
     return fmt::format(
         "{}{}", type->as_int()->is_signed ? 'i' : 'u', type->as_int()->bits);
