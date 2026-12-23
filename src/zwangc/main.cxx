@@ -17,16 +17,19 @@
  * limitations under the License.
  */
 
+#include <ast/visitors/cfg_lowerer.hh>
 #include <ast/visitors/printer.hh>
 #include <backend/libtcc/tcc.hh>
 #include <cli/print.hh>
 #include <codegen/c/generator.hh>
+#include <codegen/c/ir_generator.hh>
 #include <core/types/filesystem.hh>
 #include <core/types/primitives.hh>
 #include <core/types/string.hh>
 #include <core/types/vector.hh>
 #include <diag/emitters/stream.hh>
 #include <diag/engine.hh>
+#include <ir/visitors/printer.hh>
 #include <lexer/lexer.hh>
 #include <lexer/token_dumper.hh>
 #include <parser/parser.hh>
@@ -239,13 +242,21 @@ auto main(int argc, char** argv) -> int {
     }
   }
 
+  ir::value* fn = lower(typed, &tt);
+  file::write(auto(abs_path).concat(".ir"), to_string(fn));
+
   /* C codegen. */
   string c_code =
       has_errors ? "// No C code due to errors" : c::generate(typed);
 
+  string c_ir_code =
+      has_errors ? "// No C code due to errors" : c::generate(fn);
+
   if (config.emit_c) {
     file::write(auto(abs_path).concat(".c"), c_code);
   }
+
+  file::write(auto(abs_path).concat(".ir.c"), c_ir_code);
 
   if (has_errors) {
     return 1;
@@ -258,7 +269,7 @@ auto main(int argc, char** argv) -> int {
     return 1;
   }
 
-  if (!tinycc.compile(c_code)) {
+  if (!tinycc.compile(c_ir_code)) {
     cli::error("tcc: failed to compile C of '{}'",
                relative_path.generic_string());
     return 1;

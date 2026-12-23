@@ -176,6 +176,7 @@ LIBZWANG_DIRS = src/libzwang/source \
 		   src/libzwang/sema \
 		   src/libzwang/codegen/c \
 		   src/libzwang/ir \
+		   src/libzwang/ir/visitors \
 		   src/libzwang/backend/libtcc
 
 LIBZWANG_TESTS_DIRS = tests \

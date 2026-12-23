@@ -19,8 +19,11 @@
 
 #pragma once
 
+#include <core/macro.hh>
 #include <core/types/primitives.hh>
 #include <core/types/span.hh>
+#include <core/types/string.hh>
+#include <sema/symbol.hh>
 #include <sema/type.hh>
 #include <util/intrusive.hh>
 
@@ -53,11 +56,23 @@ class module;
 struct value {
   class type* type{nullptr};
   value_kind kind{};
+
+  template <typename T>
+  [[nodiscard]]
+  auto as() const noexcept -> T* {
+    return static_cast<const T*>(this);
+  }
+
+  template <typename T>
+  [[nodiscard]]
+  auto as() noexcept -> T* {
+    return static_cast<T*>(this);
+  }
 };
 
 struct constant : value {};
 struct constant_integer : constant {
-  i64 value{};
+  i32 value{};
 };
 
 struct user : value {
@@ -67,6 +82,12 @@ struct user : value {
 struct instruction : user, intrusive_node<instruction> {
   basic_block* bb{nullptr};
 };
+
+struct add_instruction : instruction {};
+struct sub_instruction : instruction {};
+struct mul_instruction : instruction {};
+struct div_instruction : instruction {};
+struct ret_instruction : instruction {};
 
 class basic_block : public value, public intrusive_node<basic_block> {
   friend class function;
@@ -94,16 +115,40 @@ public:
   auto terminator() const noexcept -> instruction* {
     return instructions_.back();
   }
+
+  [[nodiscard]]
+  auto is_terminated() const noexcept -> bool {
+    if (instructions_.empty()) {
+      return false;
+    }
+
+    switch (instructions_.back()->kind) {
+    case value_kind::ret:
+      return true;
+    default:
+      return false;
+    }
+  }
 };
 
 class function : public constant {
 private:
+  symbol* sym_{nullptr};
   intrusive_list<basic_block> blocks_{};
 
 public:
+  function() = default;
+  function(symbol* sym)
+      : sym_(sym) {}
+
   void push_back(basic_block* block);
   void insert_before(basic_block* pos, basic_block* block);
   void remove(basic_block* block);
+
+  [[nodiscard]]
+  auto sym() const noexcept -> symbol* {
+    return sym_;
+  }
 
   [[nodiscard]]
   auto blocks() const noexcept -> const auto& {
@@ -118,4 +163,29 @@ public:
 
 // TODO: multiple definitions => use module
 class module {};
+
+template <typename F>
+[[nodiscard]]
+auto visit(value* val, F&& visitor) {
+  ASSERT(val != nullptr);
+
+#define ZWANG_HANDLE_CASE(Kind, Type)                                          \
+  case Kind:                                                                   \
+    return std::forward<F>(visitor)(val->as<Type>())
+
+  switch (val->kind) {
+    ZWANG_HANDLE_CASE(value_kind::constant_integer, constant_integer);
+    ZWANG_HANDLE_CASE(value_kind::basic_block, basic_block);
+    ZWANG_HANDLE_CASE(value_kind::add, add_instruction);
+    ZWANG_HANDLE_CASE(value_kind::sub, sub_instruction);
+    ZWANG_HANDLE_CASE(value_kind::mul, mul_instruction);
+    ZWANG_HANDLE_CASE(value_kind::div, div_instruction);
+    ZWANG_HANDLE_CASE(value_kind::ret, ret_instruction);
+    ZWANG_HANDLE_CASE(value_kind::function, function);
+  default:
+    UNREACHABLE("visit(value*, F&&)");
+  }
+
+#undef ZWANG_HANDLE_CASE
+}
 } // namespace zwang::ir

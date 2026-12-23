@@ -1,0 +1,68 @@
+/*
+ * Apache License
+ * Version 2.0, January 2004
+ *
+ * Copyright (c) 2026 themusaigen
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#pragma once
+
+#include <ir/ir.hh>
+#include <sema/type_table.hh>
+
+#include <initializer_list>
+
+namespace zwang::ir {
+class builder {
+private:
+  type_table* tt_{nullptr};
+  basic_block* bb_{nullptr};
+
+public:
+  builder() = default;
+  builder(type_table* tt)
+      : tt_(tt) {}
+
+  void insert_at(basic_block* bb);
+
+  [[nodiscard]]
+  auto insert_point() const noexcept -> basic_block* {
+    return bb_;
+  }
+
+  [[nodiscard]]
+  auto block(function* fn = nullptr) -> basic_block*;
+
+  [[nodiscard]]
+  auto add(value* lhs, value* rhs) -> value*;
+
+  [[nodiscard]]
+  auto sub(value* lhs, value* rhs) -> value*;
+
+  [[nodiscard]]
+  auto mul(value* lhs, value* rhs) -> value*;
+
+  [[nodiscard]]
+  auto div(value* lhs, value* rhs) -> value*;
+
+  [[nodiscard]]
+  auto ret(value* val = nullptr) -> value*;
+
+private:
+  [[nodiscard]]
+  auto emit(value_kind kind, type* ty, std::initializer_list<value*> operands)
+      -> instruction*;
+};
+} // namespace zwang::ir
