@@ -22,5 +22,5 @@
 #include <memory/arena.hh>
 
 namespace zwang {
-class ast_arena : public arena {};
+class ast_arena : public base_arena<ast_arena> {};
 } // namespace zwang

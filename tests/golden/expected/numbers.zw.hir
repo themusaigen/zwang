@@ -1,4 +1,4 @@
 function_declaration [0..24) main
-  block [10..24)
+  block [10..24) i32
     expression_statement [12..22) undiscarded
       number [12..22) 1234567890 i32

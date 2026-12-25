@@ -25,36 +25,7 @@
 using namespace zwang;
 using namespace zwang::ir;
 
-void builder::insert_at(basic_block* bb) {
-  ASSERT(bb != nullptr);
-
-  bb_ = bb;
-}
-
-[[nodiscard]]
-auto builder::emit(value_kind kind,
-                   type* ty,
-                   std::initializer_list<value*> operands) -> instruction* {
-  auto* ins = ir_arena::alloc<instruction>();
-  ins->kind = kind;
-  ins->type = ty;
-
-  ins->operands =
-      span<use>{ir_arena::alloc_array<use>(operands.size()), operands.size()};
-
-  usz i{0};
-  for (value* operand : operands) {
-    ins->operands[i].parent = ins;
-    ins->operands[i].set(operand);
-
-    ++i;
-  }
-
-  if (bb_ != nullptr) {
-    bb_->push_back(ins);
-  }
-  return ins;
-}
+void builder::insert_at(basic_block* bb) { bb_ = bb; }
 
 [[nodiscard]]
 auto builder::constant(i32 val) -> value* {
@@ -85,6 +56,21 @@ auto builder::block(function* fn) -> basic_block* {
     fn->push_back(bb);
   }
   return bb;
+}
+
+auto builder::alloca(type* ty) -> value* {
+  auto* ins = emit<alloca_instruction>(value_kind::alloca, tt_->ptr(), {});
+  ins->allocated_type = ty;
+  return ins;
+}
+
+auto builder::load(value* ptr) -> value* {
+  return emit(
+      value_kind::load, ptr->as<alloca_instruction>()->allocated_type, {ptr});
+}
+
+auto builder::store(value* val, value* ptr) -> value* {
+  return emit(value_kind::store, tt_->unit(), {val, ptr});
 }
 
 auto builder::add(value* lhs, value* rhs) -> value* {

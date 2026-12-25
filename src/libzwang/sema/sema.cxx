@@ -122,8 +122,23 @@ auto sema::accept(ast::untyped_block_expr* node) -> ast::typed_node* {
 
   st_->exit_scope();
 
+  block->type = tt_->unit();
   block->body =
       hir_arena::alloc_span(span{scratch_buffer_}.subspan(scratch_checkpoint));
+
+  if (!block->body.empty()) {
+    typed_node* back = block->body.back();
+    if (back->kind == node_kind::expression_statement) {
+      auto* stmt = back->as<typed_expr_stmt>();
+
+      if (stmt->discarded) {
+        block->type = tt_->unit();
+      } else {
+        block->type = as_expr(stmt->expr)->type;
+      }
+    }
+  }
+
   scratch_buffer_.resize(scratch_checkpoint);
   return block;
 }

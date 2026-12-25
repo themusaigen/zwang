@@ -38,6 +38,8 @@ auto cfg_lowerer::lower(typed_node* node) -> value* {
                [this](typed_number_lit* node) -> value* { return lower(node); },
                [this](typed_expr_stmt* node) -> value* { return lower(node); },
                [this](typed_block_expr* node) -> value* { return lower(node); },
+               [this](typed_variable_expr* node) -> value* { return lower(node); },
+               [this](typed_variable_decl* node) -> value* { return lower(node); },
                [this](auto* node) -> value* { TODO("lower node {}", to_string(node->kind)); }
                });
   // clang-format on
@@ -45,10 +47,8 @@ auto cfg_lowerer::lower(typed_node* node) -> value* {
 
 [[nodiscard]]
 auto cfg_lowerer::lower(typed_number_lit* node) -> value* {
-  auto* c = ir_arena::alloc<constant_integer>();
-  c->kind = value_kind::constant_integer;
+  auto* c = builder_.constant(node->value);
   c->type = node->type;
-  c->value = node->value;
   return c;
 }
 
@@ -72,6 +72,11 @@ auto cfg_lowerer::lower(typed_binary_expr* node) -> value* {
 }
 
 [[nodiscard]]
+auto cfg_lowerer::lower(typed_variable_expr* node) -> ir::value* {
+  return builder_.load(locals_[node->symbol]);
+}
+
+[[nodiscard]]
 auto cfg_lowerer::lower(typed_expr_stmt* node) -> value* {
   return lower(node->expr);
 }
@@ -88,9 +93,35 @@ auto cfg_lowerer::lower(typed_block_expr* node) -> value* {
 }
 
 [[nodiscard]]
+auto cfg_lowerer::lower(typed_variable_decl* node) -> ir::value* {
+  auto* bb = builder_.insert_point();
+  builder_.insert_at(nullptr);
+
+  // Now `alloca` won’t be added anywhere.
+  auto* alloca = builder_.alloca(node->symbol->type)->as<instruction>();
+  locals_[node->symbol] = alloca;
+
+  // Insert `alloca` before terminator.
+  auto* entry_bb = current_fn_->blocks().front();
+  if (auto term = entry_bb->terminator(); term != nullptr) {
+    entry_bb->insert_before(term, alloca);
+  } else {
+    entry_bb->push_back(alloca);
+  }
+
+  builder_.insert_at(bb);
+  builder_.store(lower(node->initializer), alloca);
+  return alloca;
+}
+
+[[nodiscard]]
 auto cfg_lowerer::lower(typed_function_decl* node) -> value* {
+  locals_.clear();
+
   auto* fn = builder_.func(node->symbol);
   builder_.insert_at(builder_.block(fn));
+
+  current_fn_ = fn;
 
   auto* result = lower(node->body);
   // TODO: check for return type of function

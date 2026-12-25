@@ -19,7 +19,9 @@
 
 #pragma once
 
+#include <core/types/unordered_map.hh>
 #include <ir/builder.hh>
+#include <sema/symbol.hh>
 #include <sema/type_table.hh>
 
 #include <ast/ast.hh>
@@ -27,7 +29,9 @@
 namespace zwang::ast {
 class cfg_lowerer {
 private:
+  unordered_map<symbol*, ir::value*> locals_{};
   ir::builder builder_{};
+  ir::function* current_fn_{nullptr};
 
 public:
   cfg_lowerer(type_table* tt)
@@ -47,7 +51,13 @@ private:
   auto lower(typed_expr_stmt* node) -> ir::value*;
 
   [[nodiscard]]
+  auto lower(typed_variable_expr* node) -> ir::value*;
+
+  [[nodiscard]]
   auto lower(typed_block_expr* node) -> ir::value*;
+
+  [[nodiscard]]
+  auto lower(typed_variable_decl* node) -> ir::value*;
 
   [[nodiscard]]
   auto lower(typed_function_decl* node) -> ir::value*;

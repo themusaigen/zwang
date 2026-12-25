@@ -22,7 +22,6 @@
 #include <backend/libtcc/tcc.hh>
 #include <cli/print.hh>
 #include <codegen/c/generator.hh>
-#include <codegen/c/ir_generator.hh>
 #include <core/types/filesystem.hh>
 #include <core/types/primitives.hh>
 #include <core/types/string.hh>
@@ -60,30 +59,38 @@ struct configuration {
   bool emit_tokens{false};
   bool emit_ast{false};
   bool emit_hir{false};
+  bool emit_ir{false};
   bool emit_c{false};
   bool emit_errors{false};
+  bool skip_compilation{false};
 };
 
 void print_help() {
   vector<cli_entry> flags = {
       {"-h, --help", "Outputs help"},
-      {"--emit-tokens",
+      {"-emit-tokens",
        "Outputs the tokens obtained after lexical analysis to a file in the "
        "format '<path>/<name>.<ext>.tokens'"},
-      {"--emit-ast",
+      {"-emit-ast",
        "Outputs the AST obtained after parsing to a file in the format "
        "'<path>/<name>.<ext>.ast'"},
-      {"--emit-hir",
+      {"-emit-hir",
        "Outputs a typed AST obtained after semantic analysis to a file in the "
        "format '<path>/<name>.<ext>.hir'"},
-      {"--emit-c",
+      {"-emit-ir",
+       "Outputs a CFG IR obtained after lowering to a file in the "
+       "format '<path>/<name>.<ext>.ir'"},
+      {"-emit-c",
        "Outputs the generated C code to a file in the format "
        "'<path>/<name>.<ext>.c', provided that no errors occurred "
        "previously"},
-      {"--emit-errors",
+      {"-emit-errors",
        "Outputs errors, if any, to a file in the format "
-       "'<path>/<name>.<ext>.<tokens|ast|hir>.errors'"}};
-  cli::prefix("usage", "zwangc [flags] [command] <input file>");
+       "'<path>/<name>.<ext>.<tokens|ast|hir>.errors'"},
+      {"-skip-compilation",
+       "Skip compilation (for debug or testing purposes only)"},
+  };
+  cli::prefix("usage", "zwangc [FLAGS...] <input file>");
   cli::prefix("flags");
   {
     for (const auto& flags : flags) {
@@ -111,16 +118,20 @@ auto main(int argc, char** argv) -> int {
     if (arg == "-h" || arg == "--help") {
       print_help();
       return 0;
-    } else if (arg == "--emit-tokens") {
+    } else if (arg == "-emit-tokens") {
       config.emit_tokens = true;
-    } else if (arg == "--emit-ast") {
+    } else if (arg == "-emit-ast") {
       config.emit_ast = true;
-    } else if (arg == "--emit-hir") {
+    } else if (arg == "-emit-hir") {
       config.emit_hir = true;
-    } else if (arg == "--emit-c") {
+    } else if (arg == "-emit-c") {
       config.emit_c = true;
-    } else if (arg == "--emit-errors") {
+    } else if (arg == "-emit-errors") {
       config.emit_errors = true;
+    } else if (arg == "-emit-ir") {
+      config.emit_ir = true;
+    } else if (arg == "-skip-compilation") {
+      config.skip_compilation = true;
     } else {
       break;
     }
@@ -242,24 +253,26 @@ auto main(int argc, char** argv) -> int {
     }
   }
 
-  ir::value* fn = lower(typed, &tt);
-  file::write(auto(abs_path).concat(".ir"), to_string(fn));
+  /* Control Flow Graph. */
+  ir::value* cfg = lower(typed, &tt);
+
+  if (config.emit_ir) {
+    file::write(auto(abs_path).concat(".ir"), to_string(cfg));
+  }
 
   /* C codegen. */
-  string c_code =
-      has_errors ? "// No C code due to errors" : c::generate(typed);
-
-  string c_ir_code =
-      has_errors ? "// No C code due to errors" : c::generate(fn);
+  string c_code = has_errors ? "// No C code due to errors" : c::generate(cfg);
 
   if (config.emit_c) {
     file::write(auto(abs_path).concat(".c"), c_code);
   }
 
-  file::write(auto(abs_path).concat(".ir.c"), c_ir_code);
-
   if (has_errors) {
     return 1;
+  }
+
+  if (config.skip_compilation) {
+    return 0;
   }
 
   /* Compiling. */
@@ -269,7 +282,7 @@ auto main(int argc, char** argv) -> int {
     return 1;
   }
 
-  if (!tinycc.compile(c_ir_code)) {
+  if (!tinycc.compile(c_code)) {
     cli::error("tcc: failed to compile C of '{}'",
                relative_path.generic_string());
     return 1;

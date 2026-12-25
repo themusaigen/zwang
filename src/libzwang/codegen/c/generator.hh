@@ -17,82 +17,81 @@
  * limitations under the License.
  */
 
+#pragma once
+
 #include <core/types/primitives.hh>
 #include <core/types/string.hh>
-
-#include <ast/ast.hh>
-
-#include <fmt/base.h>
-#include <fmt/ostream.h>
-
-#include <sstream>
-#include <utility>
+#include <core/types/unordered_map.hh>
+#include <ir/ir.hh>
 
 namespace zwang::c {
-class generator {
+class ir_generator {
 private:
-  usz indent_{0};
-  std::stringstream output_{};
+  u64 counter_{};
+  u64 bb_counter_{};
+  unordered_map<ir::value*, u64> values_{};
+  unordered_map<ir::value*, u64> blocks_{};
 
 public:
   [[nodiscard]]
-  auto generate(ast::typed_node* node) -> string;
+  auto generate(ir::value* val) noexcept -> string;
 
 private:
-  void dispatch(ast::typed_node* node);
+  [[nodiscard]]
+  auto generate(ir::constant_integer* val) noexcept -> string;
 
-  void accept(ast::typed_error_node* node);
-  void accept(ast::typed_number_lit* node);
-  void accept(ast::typed_variable_expr* node);
-  void accept(ast::typed_binary_expr* node);
-  void accept(ast::typed_expr_stmt* node);
-  void accept(ast::typed_variable_decl* node);
-  void accept(ast::typed_block_expr* node);
-  void accept(ast::typed_function_decl* node);
+  [[nodiscard]]
+  auto generate(ir::alloca_instruction* ins) noexcept -> string;
 
-  void new_line() { output_ << '\n'; }
+  [[nodiscard]]
+  auto generate(ir::load_instruction* ins) noexcept -> string;
 
-  void print(string message) {
-    if (indent_ > 0) {
-      fmt::print(output_, "{:>{}}", "", indent_);
+  [[nodiscard]]
+  auto generate(ir::store_instruction* ins) noexcept -> string;
+
+  [[nodiscard]]
+  auto generate(ir::add_instruction* ins) noexcept -> string;
+
+  [[nodiscard]]
+  auto generate(ir::sub_instruction* ins) noexcept -> string;
+
+  [[nodiscard]]
+  auto generate(ir::mul_instruction* ins) noexcept -> string;
+
+  [[nodiscard]]
+  auto generate(ir::div_instruction* ins) noexcept -> string;
+
+  [[nodiscard]]
+  auto generate(ir::ret_instruction* ins) noexcept -> string;
+
+  [[nodiscard]]
+  auto generate(ir::basic_block* block) noexcept -> string;
+
+  [[nodiscard]]
+  auto generate(ir::function* fn) noexcept -> string;
+
+  [[nodiscard]]
+  auto lookup(ir::value* val) noexcept -> string;
+
+  auto id(ir::value* val) noexcept -> u64 {
+    auto [it, was_inserted] = values_.try_emplace(val, counter_);
+    if (was_inserted) {
+      counter_++;
     }
-    fmt::print(output_, "{}", std::move(message));
+    return it->second;
   }
 
-  template <typename... Args>
-  void print(fmt::format_string<Args...> format, Args&&... args) {
-    if (indent_ > 0) {
-      fmt::print(output_, "{:>{}}", "", indent_);
+  auto id(ir::basic_block* val) noexcept -> u64 {
+    auto [it, was_inserted] = blocks_.try_emplace(val, bb_counter_);
+    if (was_inserted) {
+      bb_counter_++;
     }
-    fmt::print(output_, format, std::forward<Args>(args)...);
-  }
-
-  void println(string message) {
-    if (indent_ > 0) {
-      fmt::print(output_, "{:>{}}", "", indent_);
-    }
-    fmt::println(output_, "{}", std::move(message));
-  }
-
-  template <typename... Args>
-  void println(fmt::format_string<Args...> format, Args&&... args) {
-    if (indent_ > 0) {
-      fmt::print(output_, "{:>{}}", "", indent_);
-    }
-    fmt::println(output_, format, std::forward<Args>(args)...);
-  }
-
-  void push_indent() { indent_ += 2; }
-
-  void pop_indent() {
-    if (indent_ >= 2) {
-      indent_ -= 2;
-    }
+    return it->second;
   }
 };
 
 [[nodiscard]]
-inline auto generate(ast::typed_node* node) -> string {
-  return generator{}.generate(node);
+inline auto generate(ir::value* node) -> string {
+  return ir_generator{}.generate(node);
 }
 } // namespace zwang::c

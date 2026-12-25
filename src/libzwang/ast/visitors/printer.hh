@@ -78,8 +78,18 @@ private:
   auto accept(block_expr<Phase>* node) -> string {
     string output;
 
-    output += format(
-        "{} [{}..{})\n", to_string(node->kind), node->loc.start, node->loc.end);
+    if constexpr (std::same_as<Phase, typed>) {
+      output += format("{} [{}..{}) {}\n",
+                       to_string(node->kind),
+                       node->loc.start,
+                       node->loc.end,
+                       to_string(node->type));
+    } else {
+      output += format("{} [{}..{})\n",
+                       to_string(node->kind),
+                       node->loc.start,
+                       node->loc.end);
+    }
 
     push_indent();
     {

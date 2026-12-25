@@ -37,28 +37,37 @@ public:
 
 private:
   [[nodiscard]]
-  auto process(constant_integer* val) noexcept -> string;
+  auto print(constant_integer* val) noexcept -> string;
 
   [[nodiscard]]
-  auto process(add_instruction* ins) noexcept -> string;
+  auto print(alloca_instruction* ins) noexcept -> string;
 
   [[nodiscard]]
-  auto process(sub_instruction* ins) noexcept -> string;
+  auto print(load_instruction* ins) noexcept -> string;
 
   [[nodiscard]]
-  auto process(mul_instruction* ins) noexcept -> string;
+  auto print(store_instruction* ins) noexcept -> string;
 
   [[nodiscard]]
-  auto process(div_instruction* ins) noexcept -> string;
+  auto print(add_instruction* ins) noexcept -> string;
 
   [[nodiscard]]
-  auto process(ret_instruction* ins) noexcept -> string;
+  auto print(sub_instruction* ins) noexcept -> string;
 
   [[nodiscard]]
-  auto process(basic_block* block) noexcept -> string;
+  auto print(mul_instruction* ins) noexcept -> string;
 
   [[nodiscard]]
-  auto process(function* fn) noexcept -> string;
+  auto print(div_instruction* ins) noexcept -> string;
+
+  [[nodiscard]]
+  auto print(ret_instruction* ins) noexcept -> string;
+
+  [[nodiscard]]
+  auto print(basic_block* block) noexcept -> string;
+
+  [[nodiscard]]
+  auto print(function* fn) noexcept -> string;
 
   [[nodiscard]]
   auto lookup(value* val) noexcept -> string;
@@ -82,6 +91,7 @@ private:
 
 [[nodiscard]]
 inline auto to_string(value* value) -> string {
-  return printer{}.print(value);
+  printer printer{};
+  return printer.print(value);
 }
 } // namespace zwang::ir

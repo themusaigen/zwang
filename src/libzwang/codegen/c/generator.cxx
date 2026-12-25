@@ -19,74 +19,116 @@
 
 #include <codegen/c/generator.hh>
 
-#include <core/macro.hh>
-#include <core/match.hh>
-
 #include <fmt/base.h>
 
 using namespace zwang;
-using namespace zwang::ast;
+using namespace zwang::ir;
 using namespace zwang::c;
 
 [[nodiscard]]
-auto generator::generate(typed_node* node) -> string {
-  println("#include <stdio.h>");
-  new_line();
-
-  dispatch(node);
-  return std::move(output_).str();
+auto ir_generator::generate(value* val) noexcept -> string {
+  return visit(val, [this](auto* val) { return generate(val); });
 }
 
-void generator::dispatch(typed_node* node) {
-  visit(node, [this](auto* node) { accept(node); });
+[[nodiscard]]
+auto ir_generator::generate(constant_integer* val) noexcept -> string {
+  return std::to_string(val->value);
 }
 
-void generator::accept(typed_error_node* /*node*/) {
-  UNREACHABLE("got an error node in generator");
+[[nodiscard]]
+auto ir_generator::generate(ir::alloca_instruction* ins) noexcept -> string {
+  return fmt::format("  int v{};", id(ins));
 }
 
-void generator::accept(typed_number_lit* node) {
-  output_ << std::to_string(node->value);
+[[nodiscard]]
+auto ir_generator::generate(ir::load_instruction* ins) noexcept -> string {
+  return fmt::format("  int v{} = {};", id(ins), lookup(ins->operand(0)));
 }
 
-void generator::accept(typed_variable_expr* node) {
-  output_ << node->symbol->name;
+[[nodiscard]]
+auto ir_generator::generate(ir::store_instruction* ins) noexcept -> string {
+  return fmt::format(
+      "  {} = {};", lookup(ins->operand(1)), lookup(ins->operand(0)));
 }
 
-void generator::accept(typed_binary_expr* node) {
-  fmt::print(output_, "(");
-  dispatch(node->left);
-  fmt::print(output_, " {} ", to_operator(node->op));
-  dispatch(node->right);
-  fmt::print(output_, ")");
+[[nodiscard]]
+auto ir_generator::generate(add_instruction* ins) noexcept -> string {
+  return fmt::format("  int v{} = {} + {};",
+                     id(ins),
+                     lookup(ins->operand(0)),
+                     lookup(ins->operand(1)));
 }
 
-void generator::accept(typed_expr_stmt* node) {
-  print("return ");
-  dispatch(node->expr);
-  fmt::println(output_, ";");
+[[nodiscard]]
+auto ir_generator::generate(sub_instruction* ins) noexcept -> string {
+  return fmt::format("  int v{} = {} - {};",
+                     id(ins),
+                     lookup(ins->operand(0)),
+                     lookup(ins->operand(1)));
 }
 
-void generator::accept(typed_variable_decl* node) {
-  print("int {} = ", node->symbol->name);
-  dispatch(node->initializer);
-  fmt::println(output_, ";");
+[[nodiscard]]
+auto ir_generator::generate(mul_instruction* ins) noexcept -> string {
+  return fmt::format("  int v{} = {} * {};",
+                     id(ins),
+                     lookup(ins->operand(0)),
+                     lookup(ins->operand(1)));
 }
 
-void generator::accept(typed_block_expr* node) {
-  println("{");
+[[nodiscard]]
+auto ir_generator::generate(div_instruction* ins) noexcept -> string {
+  return fmt::format("  int v{} = {} / {};",
+                     id(ins),
+                     lookup(ins->operand(0)),
+                     lookup(ins->operand(1)));
+}
 
-  push_indent();
-  {
-    for (auto* child : node->body) {
-      dispatch(child);
-    }
+[[nodiscard]]
+auto ir_generator::generate(ret_instruction* ins) noexcept -> string {
+  if (ins->operands.empty()) {
+    return fmt::format("  return;");
+  } else {
+    return fmt::format("  return {};", lookup(ins->operand(0)));
   }
-  pop_indent();
-  println("}");
 }
 
-void generator::accept(typed_function_decl* node) {
-  println("int {}()", node->symbol->name);
-  dispatch(node->body);
+[[nodiscard]]
+auto ir_generator::generate(basic_block* block) noexcept -> string {
+  string output;
+  output += fmt::format("bb{}:\n", id(block));
+
+  for (auto* ins : block->instructions()) {
+    output += generate(ins) + '\n';
+  }
+  return output;
+}
+
+[[nodiscard]]
+auto ir_generator::generate(function* fn) noexcept -> string {
+  counter_ = bb_counter_ = 0;
+  values_.clear();
+  blocks_.clear();
+
+  string output;
+  output += fmt::format("int {}() {{\n", fn->sym()->name);
+
+  for (auto* block : fn->blocks()) {
+    id(block);
+  }
+
+  for (auto* block : fn->blocks()) {
+    output += generate(block);
+  }
+
+  output += "}\n";
+  return output;
+}
+
+[[nodiscard]]
+auto ir_generator::lookup(value* val) noexcept -> string {
+  if (val->kind == value_kind::constant_integer) {
+    return generate(val);
+  }
+
+  return fmt::format("v{}", id(val));
 }

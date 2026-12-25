@@ -1,0 +1,18 @@
+function_declaration [0..76) main [3..7)
+  block [10..76)
+    variable_declaration [14..69) x [18..19)
+      block [22..68)
+        variable_declaration [30..56) y [34..35)
+          block [38..55)
+            expression_statement [40..53) undiscarded
+              binary [40..53) add
+                number [40..41) "4"
+                binary [44..53) div
+                  binary [44..49) mul
+                    number [44..45) "4"
+                    number [48..49) "2"
+                  number [52..53) "2"
+        expression_statement [63..64) undiscarded
+          variable [63..64] y
+    expression_statement [73..74) undiscarded
+      variable [73..74] x

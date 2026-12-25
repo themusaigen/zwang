@@ -23,5 +23,5 @@
 #include <memory/arena.hh>
 
 namespace zwang {
-class ir_arena : public arena {};
+class ir_arena : public base_arena<ir_arena> {};
 } // namespace zwang

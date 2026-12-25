@@ -102,6 +102,25 @@ void basic_block::erase(instruction* ins) {
   remove(ins);
 }
 
+[[nodiscard]]
+auto basic_block::terminator() const noexcept -> instruction* {
+  auto* tail = instructions_.back();
+  if (tail == nullptr) {
+    return nullptr;
+  }
+
+  return is_terminator(tail->kind) ? tail : nullptr;
+}
+
+[[nodiscard]]
+auto basic_block::is_terminated() const noexcept -> bool {
+  if (instructions_.empty()) {
+    return false;
+  }
+
+  return is_terminator(instructions_.back()->kind);
+}
+
 void function::push_back(basic_block* block) {
   ASSERT(block != nullptr);
   block->parent_ = this;

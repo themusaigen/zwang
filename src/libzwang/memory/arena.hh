@@ -29,7 +29,8 @@
 #include <utility>
 
 namespace zwang {
-class arena {
+template <typename Tag>
+class base_arena {
 private:
   static inline thread_local monotonic_buffer_resource arena_{};
 
@@ -61,7 +62,11 @@ public:
       return nullptr;
     }
 
-    return static_cast<T*>(arena_.allocate(sizeof(T) * count, alignof(T)));
+    auto* ptr = static_cast<T*>(arena_.allocate(sizeof(T) * count, alignof(T)));
+    std::uninitialized_default_construct_n(ptr, count);
+    return ptr;
   }
 };
+
+class arena : public base_arena<arena> {};
 } // namespace zwang

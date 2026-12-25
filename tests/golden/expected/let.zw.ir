@@ -1,0 +1,7 @@
+define i32 @main() {
+bb0:
+  %0 = alloca i32
+  store i32 2, ptr %0
+  %1 = load i32, ptr %0
+  ret i32 %1
+}

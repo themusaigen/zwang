@@ -29,7 +29,7 @@ def verify_tests(tests: list[Test], root: Path):
   has_missings = False
   for test in tests:
     base_path = root / test.name
-    for ext in [".tokens", ".ast", ".hir", ".c"]:
+    for ext in [".tokens", ".ast", ".hir", ".ir", ".c"]:
       expected_path = base_path.with_suffix(".zw" + ext)
 
       if not os.path.exists(expected_path):
@@ -51,11 +51,11 @@ def update_or_check_tests(tests: list[Test], compiler: Path, root: Path, check: 
   for test in tests:
     base_path = root / test.name
 
-    subprocess.run([str(compiler), "--emit-tokens", "--emit-ast", "--emit-hir", "--emit-c", "--emit-errors", test.path],
+    subprocess.run([str(compiler), "-emit-tokens", "-emit-ast", "-emit-hir", "-emit-c", "-emit-ir", "-emit-errors", "-skip-compilation", test.path],
                    cwd=root,
                    encoding="utf-8")
 
-    for ext in [".tokens", ".tokens.errors", ".ast",  ".ast.errors", ".hir", ".hir.errors", ".c"]:
+    for ext in [".tokens", ".tokens.errors", ".ast",  ".ast.errors", ".hir", ".hir.errors", ".ir", ".c"]:
       actual_path = test.path.with_suffix(".zw" + ext)
       if not os.path.exists(actual_path):
         continue
@@ -91,7 +91,7 @@ def update_or_check_tests(tests: list[Test], compiler: Path, root: Path, check: 
     return (passed, failed)
 
 def main():
-  # TODO: better test model and other shit, less hacks with `--skip-compilation`
+  # TODO: better test model and other shit
 
   parser = argparse.ArgumentParser()
   parser.add_argument("--compiler", type=Path, default=Path("bin/zwangc.exe" if platform.system() == "Windows" else "bin/zwangc"))

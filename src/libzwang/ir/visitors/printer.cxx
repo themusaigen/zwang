@@ -26,16 +26,40 @@ using namespace zwang::ir;
 
 [[nodiscard]]
 auto printer::print(value* val) noexcept -> string {
-  return visit(val, [this](auto* val) { return process(val); });
+  return visit(val, [this](auto* val) { return print(val); });
 }
 
 [[nodiscard]]
-auto printer::process(constant_integer* val) noexcept -> string {
+auto printer::print(constant_integer* val) noexcept -> string {
   return std::to_string(val->value);
 }
 
 [[nodiscard]]
-auto printer::process(add_instruction* ins) noexcept -> string {
+auto printer::print(alloca_instruction* ins) noexcept -> string {
+  return fmt::format(
+      "  %{} = alloca {}", id(ins), to_string(ins->allocated_type));
+}
+
+[[nodiscard]]
+auto printer::print(load_instruction* ins) noexcept -> string {
+  return fmt::format("  %{} = load {}, {} {}",
+                     id(ins),
+                     to_string(ins->type),
+                     to_string(ins->operand(0)->type),
+                     lookup(ins->operand(0)));
+}
+
+[[nodiscard]]
+auto printer::print(store_instruction* ins) noexcept -> string {
+  return fmt::format("  store {} {}, {} {}",
+                     to_string(ins->operand(0)->type),
+                     lookup(ins->operand(0)),
+                     to_string(ins->operand(1)->type),
+                     lookup(ins->operand(1)));
+}
+
+[[nodiscard]]
+auto printer::print(add_instruction* ins) noexcept -> string {
   return fmt::format("  %{} = add {} {}, {}",
                      id(ins),
                      to_string(ins->type),
@@ -44,7 +68,7 @@ auto printer::process(add_instruction* ins) noexcept -> string {
 }
 
 [[nodiscard]]
-auto printer::process(sub_instruction* ins) noexcept -> string {
+auto printer::print(sub_instruction* ins) noexcept -> string {
   return fmt::format("  %{} = sub {} {}, {}",
                      id(ins),
                      to_string(ins->type),
@@ -53,7 +77,7 @@ auto printer::process(sub_instruction* ins) noexcept -> string {
 }
 
 [[nodiscard]]
-auto printer::process(mul_instruction* ins) noexcept -> string {
+auto printer::print(mul_instruction* ins) noexcept -> string {
   return fmt::format("  %{} = mul {} {}, {}",
                      id(ins),
                      to_string(ins->type),
@@ -62,7 +86,7 @@ auto printer::process(mul_instruction* ins) noexcept -> string {
 }
 
 [[nodiscard]]
-auto printer::process(div_instruction* ins) noexcept -> string {
+auto printer::print(div_instruction* ins) noexcept -> string {
   return fmt::format("  %{} = div {} {}, {}",
                      id(ins),
                      to_string(ins->type),
@@ -71,7 +95,7 @@ auto printer::process(div_instruction* ins) noexcept -> string {
 }
 
 [[nodiscard]]
-auto printer::process(ret_instruction* ins) noexcept -> string {
+auto printer::print(ret_instruction* ins) noexcept -> string {
   if (ins->operands.empty()) {
     return fmt::format("  ret");
   } else {
@@ -82,7 +106,7 @@ auto printer::process(ret_instruction* ins) noexcept -> string {
 }
 
 [[nodiscard]]
-auto printer::process(basic_block* block) noexcept -> string {
+auto printer::print(basic_block* block) noexcept -> string {
   string output;
   output += fmt::format("bb{}:\n", id(block));
 
@@ -93,7 +117,7 @@ auto printer::process(basic_block* block) noexcept -> string {
 }
 
 [[nodiscard]]
-auto printer::process(function* fn) noexcept -> string {
+auto printer::print(function* fn) noexcept -> string {
   counter_ = bb_counter_ = 0;
   values_.clear();
   blocks_.clear();

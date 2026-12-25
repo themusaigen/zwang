@@ -20,6 +20,7 @@
 #pragma once
 
 #include <ir/ir.hh>
+#include <memory/ir_arena.hh>
 #include <sema/type_table.hh>
 
 #include <initializer_list>
@@ -51,6 +52,9 @@ public:
   [[nodiscard]]
   auto block(function* fn = nullptr) -> basic_block*;
 
+  auto alloca(type* ty) -> value*;
+  auto load(value* ptr) -> value*;
+  auto store(value* val, value* ptr) -> value*;
   auto add(value* lhs, value* rhs) -> value*;
   auto sub(value* lhs, value* rhs) -> value*;
   auto mul(value* lhs, value* rhs) -> value*;
@@ -58,8 +62,29 @@ public:
   auto ret(value* val = nullptr) -> value*;
 
 private:
+  template <typename T = instruction>
   [[nodiscard]]
   auto emit(value_kind kind, type* ty, std::initializer_list<value*> operands)
-      -> instruction*;
+      -> T* {
+    auto* ins = ir_arena::alloc<T>();
+    ins->kind = kind;
+    ins->type = ty;
+
+    ins->operands =
+        span<use>{ir_arena::alloc_array<use>(operands.size()), operands.size()};
+
+    usz i{0};
+    for (value* operand : operands) {
+      ins->operands[i].parent = ins;
+      ins->operands[i].set(operand);
+
+      ++i;
+    }
+
+    if (bb_ != nullptr) {
+      bb_->push_back(ins);
+    }
+    return ins;
+  }
 };
 } // namespace zwang::ir

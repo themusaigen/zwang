@@ -1,8 +1,8 @@
-#include <stdio.h>
-
-int main()
-{
-  int x = 2;
-  int y = 4;
+int main() {
+bb0:
+  int v0;
+  v0 = 2;
+  int v1;
+  v1 = 4;
   return 420;
 }

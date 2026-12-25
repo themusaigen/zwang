@@ -38,7 +38,11 @@ enum class value_kind : u8 {
 
   instructions_begin,
 
-  add = instructions_begin,
+  alloca = instructions_begin,
+  load,
+  store,
+
+  add,
   sub,
   mul,
   div,
@@ -172,6 +176,11 @@ struct sub_instruction : instruction {};
 struct mul_instruction : instruction {};
 struct div_instruction : instruction {};
 struct ret_instruction : instruction {};
+struct alloca_instruction : instruction {
+  class type* allocated_type{nullptr};
+};
+struct load_instruction : instruction {};
+struct store_instruction : instruction {};
 
 class basic_block : public value, public intrusive_node<basic_block> {
   friend class function;
@@ -197,23 +206,10 @@ public:
   }
 
   [[nodiscard]]
-  auto terminator() const noexcept -> instruction* {
-    return instructions_.back();
-  }
+  auto terminator() const noexcept -> instruction*;
 
   [[nodiscard]]
-  auto is_terminated() const noexcept -> bool {
-    if (instructions_.empty()) {
-      return false;
-    }
-
-    switch (instructions_.back()->kind) {
-    case value_kind::ret:
-      return true;
-    default:
-      return false;
-    }
-  }
+  auto is_terminated() const noexcept -> bool;
 };
 
 class function : public constant {
@@ -252,6 +248,16 @@ public:
 // TODO: multiple definitions => use module
 class module {};
 
+[[nodiscard]]
+inline auto is_terminator(value_kind kind) noexcept -> bool {
+  switch (kind) {
+  case value_kind::ret:
+    return true;
+  default:
+    return false;
+  }
+}
+
 template <typename F>
 [[nodiscard]]
 auto visit(value* val, F&& visitor) {
@@ -264,6 +270,9 @@ auto visit(value* val, F&& visitor) {
   switch (val->kind) {
     ZWANG_HANDLE_CASE(value_kind::constant_integer, constant_integer);
     ZWANG_HANDLE_CASE(value_kind::basic_block, basic_block);
+    ZWANG_HANDLE_CASE(value_kind::alloca, alloca_instruction);
+    ZWANG_HANDLE_CASE(value_kind::load, load_instruction);
+    ZWANG_HANDLE_CASE(value_kind::store, store_instruction);
     ZWANG_HANDLE_CASE(value_kind::add, add_instruction);
     ZWANG_HANDLE_CASE(value_kind::sub, sub_instruction);
     ZWANG_HANDLE_CASE(value_kind::mul, mul_instruction);
