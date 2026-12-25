@@ -64,7 +64,6 @@ private:
   [[nodiscard]]
   auto lookup(ir::value* val) noexcept -> string;
 
-  [[nodiscard]]
   auto id(ir::value* val) noexcept -> u64 {
     auto [it, was_inserted] = values_.try_emplace(val, counter_);
     if (was_inserted) {
@@ -73,7 +72,6 @@ private:
     return it->second;
   }
 
-  [[nodiscard]]
   auto id(ir::basic_block* val) noexcept -> u64 {
     auto [it, was_inserted] = blocks_.try_emplace(val, bb_counter_);
     if (was_inserted) {

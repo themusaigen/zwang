@@ -43,21 +43,18 @@ public:
   }
 
   [[nodiscard]]
+  auto constant(i32 val) -> value*;
+
+  [[nodiscard]]
+  auto func(symbol* sym = nullptr) -> function*;
+
+  [[nodiscard]]
   auto block(function* fn = nullptr) -> basic_block*;
 
-  [[nodiscard]]
   auto add(value* lhs, value* rhs) -> value*;
-
-  [[nodiscard]]
   auto sub(value* lhs, value* rhs) -> value*;
-
-  [[nodiscard]]
   auto mul(value* lhs, value* rhs) -> value*;
-
-  [[nodiscard]]
   auto div(value* lhs, value* rhs) -> value*;
-
-  [[nodiscard]]
   auto ret(value* val = nullptr) -> value*;
 
 private:

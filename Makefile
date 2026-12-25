@@ -180,7 +180,8 @@ LIBZWANG_DIRS = src/libzwang/source \
 		   src/libzwang/backend/libtcc
 
 LIBZWANG_TESTS_DIRS = tests \
-			tests/unit
+			tests/unit \
+			tests/integration
 
 LIBZWANG_SRC := $(foreach directory,$(LIBZWANG_DIRS),$(wildcard $(directory)/*.cxx))
 LIBZWANG_OBJ := $(patsubst %.cxx,$(BUILD_DIR)/%$(OBJ_EXT),$(LIBZWANG_SRC))

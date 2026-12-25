@@ -89,14 +89,11 @@ auto cfg_lowerer::lower(typed_block_expr* node) -> value* {
 
 [[nodiscard]]
 auto cfg_lowerer::lower(typed_function_decl* node) -> value* {
-  auto* fn = ir_arena::alloc<function>(node->symbol);
-  fn->kind = value_kind::function;
-  fn->type = node->symbol->type;
-
-  auto* entry = builder_.block(fn);
-  builder_.insert_at(entry);
+  auto* fn = builder_.func(node->symbol);
+  builder_.insert_at(builder_.block(fn));
 
   auto* result = lower(node->body);
+  // TODO: check for return type of function
   if (!builder_.insert_point()->is_terminated()) {
     builder_.ret(result);
   }

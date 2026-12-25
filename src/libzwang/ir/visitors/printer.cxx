@@ -39,8 +39,8 @@ auto printer::process(add_instruction* ins) noexcept -> string {
   return fmt::format("  %{} = add {} {}, {}",
                      id(ins),
                      to_string(ins->type),
-                     lookup(ins->operands[0]),
-                     lookup(ins->operands[1]));
+                     lookup(ins->operand(0)),
+                     lookup(ins->operand(1)));
 }
 
 [[nodiscard]]
@@ -48,8 +48,8 @@ auto printer::process(sub_instruction* ins) noexcept -> string {
   return fmt::format("  %{} = sub {} {}, {}",
                      id(ins),
                      to_string(ins->type),
-                     lookup(ins->operands[0]),
-                     lookup(ins->operands[1]));
+                     lookup(ins->operand(0)),
+                     lookup(ins->operand(1)));
 }
 
 [[nodiscard]]
@@ -57,8 +57,8 @@ auto printer::process(mul_instruction* ins) noexcept -> string {
   return fmt::format("  %{} = mul {} {}, {}",
                      id(ins),
                      to_string(ins->type),
-                     lookup(ins->operands[0]),
-                     lookup(ins->operands[1]));
+                     lookup(ins->operand(0)),
+                     lookup(ins->operand(1)));
 }
 
 [[nodiscard]]
@@ -66,8 +66,8 @@ auto printer::process(div_instruction* ins) noexcept -> string {
   return fmt::format("  %{} = div {} {}, {}",
                      id(ins),
                      to_string(ins->type),
-                     lookup(ins->operands[0]),
-                     lookup(ins->operands[1]));
+                     lookup(ins->operand(0)),
+                     lookup(ins->operand(1)));
 }
 
 [[nodiscard]]
@@ -76,8 +76,8 @@ auto printer::process(ret_instruction* ins) noexcept -> string {
     return fmt::format("  ret");
   } else {
     return fmt::format("  ret {} {}",
-                       to_string(ins->operands[0]->type),
-                       lookup(ins->operands[0]));
+                       to_string(ins->operand(0)->type),
+                       lookup(ins->operand(0)));
   }
 }
 

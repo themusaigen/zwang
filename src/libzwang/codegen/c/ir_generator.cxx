@@ -39,32 +39,32 @@ auto ir_generator::process(constant_integer* val) noexcept -> string {
 auto ir_generator::process(add_instruction* ins) noexcept -> string {
   return fmt::format("  int v{} = {} + {};",
                      id(ins),
-                     lookup(ins->operands[0]),
-                     lookup(ins->operands[1]));
+                     lookup(ins->operand(0)),
+                     lookup(ins->operand(1)));
 }
 
 [[nodiscard]]
 auto ir_generator::process(sub_instruction* ins) noexcept -> string {
   return fmt::format("  int v{} = {} - {};",
                      id(ins),
-                     lookup(ins->operands[0]),
-                     lookup(ins->operands[1]));
+                     lookup(ins->operand(0)),
+                     lookup(ins->operand(1)));
 }
 
 [[nodiscard]]
 auto ir_generator::process(mul_instruction* ins) noexcept -> string {
   return fmt::format("  int v{} = {} * {};",
                      id(ins),
-                     lookup(ins->operands[0]),
-                     lookup(ins->operands[1]));
+                     lookup(ins->operand(0)),
+                     lookup(ins->operand(1)));
 }
 
 [[nodiscard]]
 auto ir_generator::process(div_instruction* ins) noexcept -> string {
   return fmt::format("  int v{} = {} / {};",
                      id(ins),
-                     lookup(ins->operands[0]),
-                     lookup(ins->operands[1]));
+                     lookup(ins->operand(0)),
+                     lookup(ins->operand(1)));
 }
 
 [[nodiscard]]
@@ -72,7 +72,7 @@ auto ir_generator::process(ret_instruction* ins) noexcept -> string {
   if (ins->operands.empty()) {
     return fmt::format("  return;");
   } else {
-    return fmt::format("  return {};", lookup(ins->operands[0]));
+    return fmt::format("  return {};", lookup(ins->operand(0)));
   }
 }
 

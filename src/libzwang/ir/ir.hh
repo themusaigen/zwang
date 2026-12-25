@@ -27,6 +27,8 @@
 #include <sema/type.hh>
 #include <util/intrusive.hh>
 
+#include <iterator>
+
 namespace zwang::ir {
 enum class value_kind : u8 {
   none,
@@ -47,15 +49,73 @@ enum class value_kind : u8 {
 
 struct value;
 struct constant;
+struct use;
 struct user;
 struct instruction;
 class basic_block;
 class function;
 class module;
 
+struct use {
+  struct range {
+    struct iterator {
+      using iterator_category = std::forward_iterator_tag;
+      using value_type = use*;
+      using difference_type = std::ptrdiff_t;
+
+      use* current{nullptr};
+      use* next{nullptr};
+
+      iterator(use* u) noexcept
+          : current(u)
+          , next(u ? u->next : nullptr) {}
+
+      [[nodiscard]]
+      auto operator*() const noexcept -> use* {
+        return current;
+      }
+
+      auto operator++() noexcept -> iterator& {
+        current = next;
+        next = current ? current->next : nullptr;
+        return *this;
+      }
+
+      [[nodiscard]]
+      auto operator==(const iterator& other) const noexcept -> bool {
+        return current == other.current;
+      }
+
+      [[nodiscard]]
+      auto operator!=(const iterator& other) const noexcept -> bool {
+        return current != other.current;
+      }
+    };
+
+    use* head{nullptr};
+
+    [[nodiscard]]
+    iterator begin() const noexcept {
+      return iterator{head};
+    }
+    [[nodiscard]]
+    iterator end() const noexcept {
+      return iterator{nullptr};
+    }
+  };
+
+  value* val{nullptr};
+  user* parent{nullptr};
+  use* next{nullptr};
+  use* prev{nullptr};
+
+  void set(value* new_val) noexcept;
+};
+
 struct value {
   class type* type{nullptr};
   value_kind kind{};
+  use* uses{nullptr};
 
   template <typename T>
   [[nodiscard]]
@@ -68,6 +128,21 @@ struct value {
   auto as() noexcept -> T* {
     return static_cast<T*>(this);
   }
+
+  [[nodiscard]]
+  auto has_uses() const noexcept -> bool {
+    return uses != nullptr;
+  }
+
+  [[nodiscard]]
+  auto all_uses() const noexcept -> use::range {
+    return {uses};
+  };
+
+  [[nodiscard]]
+  auto count_uses() const noexcept -> usz;
+
+  void replace_all_uses_with(value* new_val) noexcept;
 };
 
 struct constant : value {};
@@ -76,7 +151,16 @@ struct constant_integer : constant {
 };
 
 struct user : value {
-  span<value*> operands{};
+  span<use> operands{};
+
+  [[nodiscard]]
+  auto operand(size_t idx) const noexcept -> value* {
+    return operands[idx].val;
+  }
+
+  void set_operand(size_t idx, value* new_val) noexcept {
+    operands[idx].set(new_val);
+  }
 };
 
 struct instruction : user, intrusive_node<instruction> {
@@ -100,6 +184,7 @@ public:
   void push_back(instruction* ins);
   void insert_before(instruction* pos, instruction* ins);
   void remove(instruction* ins);
+  void erase(instruction* ins);
 
   [[nodiscard]]
   auto parent() const noexcept -> function* {
@@ -133,22 +218,25 @@ public:
 
 class function : public constant {
 private:
-  symbol* sym_{nullptr};
+  symbol* symbol_{nullptr};
   intrusive_list<basic_block> blocks_{};
 
 public:
   function() = default;
   function(symbol* sym)
-      : sym_(sym) {}
+      : symbol_(sym) {}
 
   void push_back(basic_block* block);
   void insert_before(basic_block* pos, basic_block* block);
   void remove(basic_block* block);
+  void erase(basic_block* block);
 
   [[nodiscard]]
   auto sym() const noexcept -> symbol* {
-    return sym_;
+    return symbol_;
   }
+
+  void set_sym(symbol* sym) noexcept { symbol_ = sym; }
 
   [[nodiscard]]
   auto blocks() const noexcept -> const auto& {

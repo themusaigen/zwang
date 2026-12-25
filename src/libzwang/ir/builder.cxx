@@ -35,15 +35,45 @@ void builder::insert_at(basic_block* bb) {
 auto builder::emit(value_kind kind,
                    type* ty,
                    std::initializer_list<value*> operands) -> instruction* {
-  ASSERT(bb_ != nullptr);
-
   auto* ins = ir_arena::alloc<instruction>();
   ins->kind = kind;
   ins->type = ty;
-  ins->operands = ir_arena::alloc_span(operands);
 
-  bb_->push_back(ins);
+  ins->operands =
+      span<use>{ir_arena::alloc_array<use>(operands.size()), operands.size()};
+
+  usz i{0};
+  for (value* operand : operands) {
+    ins->operands[i].parent = ins;
+    ins->operands[i].set(operand);
+
+    ++i;
+  }
+
+  if (bb_ != nullptr) {
+    bb_->push_back(ins);
+  }
   return ins;
+}
+
+[[nodiscard]]
+auto builder::constant(i32 val) -> value* {
+  auto* c = ir_arena::alloc<constant_integer>();
+  c->kind = value_kind::constant_integer;
+  c->value = val;
+  return c;
+}
+
+[[nodiscard]]
+auto builder::func(symbol* sym) -> function* {
+  auto* fun = ir_arena::alloc<function>(sym);
+  fun->kind = value_kind::function;
+
+  if (sym != nullptr) {
+    fun->type = sym->type;
+  }
+
+  return fun;
 }
 
 [[nodiscard]]
@@ -57,27 +87,22 @@ auto builder::block(function* fn) -> basic_block* {
   return bb;
 }
 
-[[nodiscard]]
 auto builder::add(value* lhs, value* rhs) -> value* {
   return emit(value_kind::add, lhs->type, {lhs, rhs});
 }
 
-[[nodiscard]]
 auto builder::sub(value* lhs, value* rhs) -> value* {
   return emit(value_kind::sub, lhs->type, {lhs, rhs});
 }
 
-[[nodiscard]]
 auto builder::mul(value* lhs, value* rhs) -> value* {
   return emit(value_kind::mul, lhs->type, {lhs, rhs});
 }
 
-[[nodiscard]]
 auto builder::div(value* lhs, value* rhs) -> value* {
   return emit(value_kind::div, lhs->type, {lhs, rhs});
 }
 
-[[nodiscard]]
 auto builder::ret(value* val) -> value* {
   if (val != nullptr) {
     return emit(value_kind::ret, tt_->unit(), {val});

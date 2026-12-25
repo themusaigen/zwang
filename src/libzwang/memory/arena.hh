@@ -20,6 +20,7 @@
 #pragma once
 
 #include <core/types/memory_resource.hh>
+#include <core/types/primitives.hh>
 #include <core/types/span.hh>
 
 #include <cstring>
@@ -55,15 +56,12 @@ public:
 
   template <typename T>
   [[nodiscard]]
-  static auto alloc_span(std::initializer_list<T> items) -> span<T> {
-    if (std::empty(items)) {
-      return {};
+  static auto alloc_array(usz count) -> T* {
+    if (count == 0) {
+      return nullptr;
     }
 
-    auto* ptr =
-        static_cast<T*>(arena_.allocate(sizeof(T) * items.size(), alignof(T)));
-    std::uninitialized_copy(items.begin(), items.end(), ptr);
-    return span<T>{ptr, items.size()};
+    return static_cast<T*>(arena_.allocate(sizeof(T) * count, alignof(T)));
   }
 };
 } // namespace zwang
