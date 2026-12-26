@@ -1,13 +1,19 @@
+#line 1 "../cases/block-expr.zw"
 int main() {
 bb0:
-  int v0;
-  int v1;
-  int v2 = 4 * 2;
-  int v3 = v2 / 2;
-  int v4 = 4 + v3;
-  v1 = v4;
-  int v5 = v1;
-  v0 = v5;
-  int v6 = v0;
-  return v6;
+#line 2 "../cases/block-expr.zw"
+  int x;
+#line 3 "../cases/block-expr.zw"
+  int y;
+  int v0 = 4 * 2;
+  int v1 = v0 / 2;
+  int v2 = 4 + v1;
+  y = v2;
+#line 4 "../cases/block-expr.zw"
+  int v3 = y;
+#line 2 "../cases/block-expr.zw"
+  x = v3;
+#line 7 "../cases/block-expr.zw"
+  int v4 = x;
+  return v4;
 }

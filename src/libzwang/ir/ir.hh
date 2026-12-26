@@ -25,6 +25,7 @@
 #include <core/types/string.hh>
 #include <sema/symbol.hh>
 #include <sema/type.hh>
+#include <source/span.hh>
 #include <util/intrusive.hh>
 
 #include <iterator>
@@ -169,6 +170,7 @@ struct user : value {
 
 struct instruction : user, intrusive_node<instruction> {
   basic_block* bb{nullptr};
+  source_span loc{};
 };
 
 struct add_instruction : instruction {};
@@ -178,6 +180,7 @@ struct div_instruction : instruction {};
 struct ret_instruction : instruction {};
 struct alloca_instruction : instruction {
   class type* allocated_type{nullptr};
+  class symbol* sym{nullptr};
 };
 struct load_instruction : instruction {};
 struct store_instruction : instruction {};
@@ -213,6 +216,9 @@ public:
 };
 
 class function : public constant {
+public:
+  source_span loc{};
+
 private:
   symbol* symbol_{nullptr};
   intrusive_list<basic_block> blocks_{};

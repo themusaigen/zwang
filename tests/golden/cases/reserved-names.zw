@@ -1,0 +1,10 @@
+fn main() {
+  let restrict_ = 1;
+  let restrict = 2;
+  let v0 = 1;
+  let v0_0 = 1;
+  let v0_1 = 2;
+
+  let x = 4 + 4 * 2 / 2 * 8 + 2;
+  x
+}

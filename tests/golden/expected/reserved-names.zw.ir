@@ -1,0 +1,22 @@
+define i32 @main() {
+bb0:
+  %restrict_ = alloca i32
+  store i32 1, ptr %restrict_
+  %restrict = alloca i32
+  store i32 2, ptr %restrict
+  %v0 = alloca i32
+  store i32 1, ptr %v0
+  %v0_0 = alloca i32
+  store i32 1, ptr %v0_0
+  %v0_1 = alloca i32
+  store i32 2, ptr %v0_1
+  %x = alloca i32
+  %0 = mul i32 4, 2
+  %1 = div i32 %0, 2
+  %2 = mul i32 %1, 8
+  %3 = add i32 4, %2
+  %4 = add i32 %3, 2
+  store i32 %4, ptr %x
+  %5 = load i32, ptr %x
+  ret i32 %5
+}

@@ -58,8 +58,9 @@ auto builder::block(function* fn) -> basic_block* {
   return bb;
 }
 
-auto builder::alloca(type* ty) -> value* {
+auto builder::alloc(type* ty, symbol* sym) -> value* {
   auto* ins = emit<alloca_instruction>(value_kind::alloca, tt_->ptr(), {});
+  ins->sym = sym;
   ins->allocated_type = ty;
   return ins;
 }

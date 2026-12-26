@@ -1,7 +1,10 @@
+#line 1 "../cases/let.zw"
 int main() {
 bb0:
-  int v0;
-  v0 = 2;
-  int v1 = v0;
-  return v1;
+#line 2 "../cases/let.zw"
+  int result;
+  result = 2;
+#line 3 "../cases/let.zw"
+  int v0 = result;
+  return v0;
 }

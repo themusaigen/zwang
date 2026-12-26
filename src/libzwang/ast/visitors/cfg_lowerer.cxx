@@ -29,6 +29,7 @@ using namespace zwang::ir;
 
 [[nodiscard]]
 auto cfg_lowerer::lower(typed_node* node) -> value* {
+  auto guard = builder_.with_loc(node->loc);
   return visit(
       node,
       // clang-format off
@@ -98,7 +99,8 @@ auto cfg_lowerer::lower(typed_variable_decl* node) -> ir::value* {
   builder_.insert_at(nullptr);
 
   // Now `alloca` won’t be added anywhere.
-  auto* alloca = builder_.alloca(node->symbol->type)->as<instruction>();
+  auto* alloca =
+      builder_.alloc(node->symbol->type, node->symbol)->as<instruction>();
   locals_[node->symbol] = alloca;
 
   // Insert `alloca` before terminator.
@@ -119,6 +121,8 @@ auto cfg_lowerer::lower(typed_function_decl* node) -> value* {
   locals_.clear();
 
   auto* fn = builder_.func(node->symbol);
+  fn->loc = node->loc;
+
   builder_.insert_at(builder_.block(fn));
 
   current_fn_ = fn;
@@ -126,7 +130,14 @@ auto cfg_lowerer::lower(typed_function_decl* node) -> value* {
   auto* result = lower(node->body);
   // TODO: check for return type of function
   if (!builder_.insert_point()->is_terminated()) {
-    builder_.ret(result);
+    // hack maybe
+    auto* block = node->body->as<typed_block_expr>();
+    if (block->body.back() != nullptr) {
+      auto guard = builder_.with_loc(block->body.back()->loc);
+      builder_.ret(result);
+    } else {
+      builder_.ret(result);
+    }
   }
 
   return fn;

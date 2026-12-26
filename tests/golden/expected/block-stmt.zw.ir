@@ -1,8 +1,8 @@
 define i32 @main() {
 bb0:
-  %0 = alloca i32
-  store i32 2, ptr %0
-  %1 = alloca i32
-  store i32 4, ptr %1
+  %x = alloca i32
+  store i32 2, ptr %x
+  %y = alloca i32
+  store i32 4, ptr %y
   ret i32 420
 }

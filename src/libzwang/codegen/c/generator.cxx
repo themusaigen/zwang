@@ -18,16 +18,46 @@
  */
 
 #include <codegen/c/generator.hh>
+#include <core/match.hh>
+#include <core/types/array.hh>
 
 #include <fmt/base.h>
+
+#include <algorithm>
 
 using namespace zwang;
 using namespace zwang::ir;
 using namespace zwang::c;
 
+/**
+ * TODO: ALL OF THIS IR STUFF IS A HUGE MESS, BEAUTIFY IT LATER
+ *
+ * TODO: better packing in IR structures
+ * TODO: beautier implementation
+ */
+
 [[nodiscard]]
 auto ir_generator::generate(value* val) noexcept -> string {
-  return visit(val, [this](auto* val) { return generate(val); });
+  return visit(val,
+               match{[this](constant_integer* val) { return generate(val); },
+                     [this](basic_block* bb) { return generate(bb); },
+                     [this](auto* node) {
+                       if constexpr (std::same_as<decltype(node), function*>) {
+                         last_emitted_line_ = 0;
+                       }
+
+                       source_location loc =
+                           mgr_->lookup(file_id_, node->loc.start);
+                       if (last_emitted_line_ != loc.line) {
+                         last_emitted_line_ = loc.line;
+                         return fmt::format("#line {} {:?}\n{}",
+                                            loc.line,
+                                            mgr_->filename(file_id_),
+                                            generate(node));
+                       }
+
+                       return generate(node);
+                     }});
 }
 
 [[nodiscard]]
@@ -36,49 +66,49 @@ auto ir_generator::generate(constant_integer* val) noexcept -> string {
 }
 
 [[nodiscard]]
-auto ir_generator::generate(ir::alloca_instruction* ins) noexcept -> string {
-  return fmt::format("  int v{};", id(ins));
+auto ir_generator::generate(alloca_instruction* ins) noexcept -> string {
+  return fmt::format("  int {};", lookup(ins));
 }
 
 [[nodiscard]]
-auto ir_generator::generate(ir::load_instruction* ins) noexcept -> string {
-  return fmt::format("  int v{} = {};", id(ins), lookup(ins->operand(0)));
+auto ir_generator::generate(load_instruction* ins) noexcept -> string {
+  return fmt::format("  int {} = {};", lookup(ins), lookup(ins->operand(0)));
 }
 
 [[nodiscard]]
-auto ir_generator::generate(ir::store_instruction* ins) noexcept -> string {
+auto ir_generator::generate(store_instruction* ins) noexcept -> string {
   return fmt::format(
       "  {} = {};", lookup(ins->operand(1)), lookup(ins->operand(0)));
 }
 
 [[nodiscard]]
 auto ir_generator::generate(add_instruction* ins) noexcept -> string {
-  return fmt::format("  int v{} = {} + {};",
-                     id(ins),
+  return fmt::format("  int {} = {} + {};",
+                     lookup(ins),
                      lookup(ins->operand(0)),
                      lookup(ins->operand(1)));
 }
 
 [[nodiscard]]
 auto ir_generator::generate(sub_instruction* ins) noexcept -> string {
-  return fmt::format("  int v{} = {} - {};",
-                     id(ins),
+  return fmt::format("  int {} = {} - {};",
+                     lookup(ins),
                      lookup(ins->operand(0)),
                      lookup(ins->operand(1)));
 }
 
 [[nodiscard]]
 auto ir_generator::generate(mul_instruction* ins) noexcept -> string {
-  return fmt::format("  int v{} = {} * {};",
-                     id(ins),
+  return fmt::format("  int {} = {} * {};",
+                     lookup(ins),
                      lookup(ins->operand(0)),
                      lookup(ins->operand(1)));
 }
 
 [[nodiscard]]
 auto ir_generator::generate(div_instruction* ins) noexcept -> string {
-  return fmt::format("  int v{} = {} / {};",
-                     id(ins),
+  return fmt::format("  int {} = {} / {};",
+                     lookup(ins),
                      lookup(ins->operand(0)),
                      lookup(ins->operand(1)));
 }
@@ -108,6 +138,16 @@ auto ir_generator::generate(function* fn) noexcept -> string {
   counter_ = bb_counter_ = 0;
   values_.clear();
   blocks_.clear();
+  name_map_.clear();
+  used_names_.clear();
+
+  for (basic_block* block : fn->blocks()) {
+    for (instruction* ins : block->instructions()) {
+      if (ins->kind == value_kind::alloca) {
+        make_name(ins);
+      }
+    }
+  }
 
   string output;
   output += fmt::format("int {}() {{\n", fn->sym()->name);
@@ -118,10 +158,93 @@ auto ir_generator::generate(function* fn) noexcept -> string {
 
   for (auto* block : fn->blocks()) {
     output += generate(block);
+
+    last_emitted_line_ = 0;
   }
 
   output += "}\n";
   return output;
+}
+
+auto ir_generator::escape_c_keywords(string name) noexcept -> string {
+  static constexpr array<string_view, 62> keywords = {
+      "_Alignas",      "_Alignof",
+      "_Atomic",       "_BitInt",
+      "_Bool",         "_Complex",
+      "_Decimal128",   "_Decimal32",
+      "_Decimal64",    "_Generic",
+      "_Imaginary",    "_Noreturn",
+      "_Pragma",       "_Static_assert",
+      "_Thread_local", "alignas",
+      "alignof",       "asm",
+      "auto",          "bool",
+      "break",         "case",
+      "char",          "const",
+      "constexpr",     "continue",
+      "default",       "do",
+      "double",        "else",
+      "enum",          "extern",
+      "false",         "float",
+      "for",           "fortran",
+      "goto",          "if",
+      "inline",        "int",
+      "long",          "nullptr",
+      "register",      "restrict",
+      "return",        "short",
+      "signed",        "sizeof",
+      "static",        "static_assert",
+      "struct",        "switch",
+      "thread_local",  "true",
+      "typedef",       "typeof",
+      "typeof_unqual", "union",
+      "unsigned",      "void",
+      "volatile",      "while"};
+
+  static_assert(std::ranges::is_sorted(keywords));
+
+  string result(name);
+  if (std::ranges::binary_search(keywords, name)) {
+    result += '_';
+  }
+
+  return result;
+}
+
+auto ir_generator::make_name(value* val) noexcept -> string {
+  if (auto it = name_map_.find(val); it != name_map_.end()) {
+    return it->second;
+  }
+
+  string base{};
+  if (val->kind == value_kind::alloca) {
+    auto* alloc = val->as<alloca_instruction>();
+    if (alloc->sym != nullptr) {
+      base = escape_c_keywords(string{alloc->sym->name});
+    }
+  }
+
+  if (base.empty()) {
+    base = fmt::format("v{}", id(val));
+  }
+
+  string name{base};
+  if (!used_names_.insert(name).second) {
+    /**
+     * If the user has taken the name X, then he either:
+     * 1. Doesn’t know what to call the variable.
+     * 2. Is trying to break the compiler.
+     * In any case, we must escape the name of the variable.
+     */
+    for (u32 i = 0;; i++) {
+      name = fmt::format("{}_{}", base, i);
+      if (used_names_.insert(name).second) {
+        break;
+      }
+    }
+  }
+
+  name_map_.emplace(val, name);
+  return name;
 }
 
 [[nodiscard]]
@@ -130,5 +253,5 @@ auto ir_generator::lookup(value* val) noexcept -> string {
     return generate(val);
   }
 
-  return fmt::format("v{}", id(val));
+  return make_name(val);
 }

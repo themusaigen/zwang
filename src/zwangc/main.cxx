@@ -261,7 +261,8 @@ auto main(int argc, char** argv) -> int {
   }
 
   /* C codegen. */
-  string c_code = has_errors ? "// No C code due to errors" : c::generate(cfg);
+  string c_code = has_errors ? "// No C code due to errors"
+                             : c::generate(&manager, file_id, cfg);
 
   if (config.emit_c) {
     file::write(auto(abs_path).concat(".c"), c_code);

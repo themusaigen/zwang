@@ -27,14 +27,26 @@
 
 namespace zwang::ir {
 class builder {
+public:
+  struct loc_guard {
+    builder& b;
+    source_span prev;
+    ~loc_guard() { b.loc_ = prev; }
+  };
+
 private:
   type_table* tt_{nullptr};
   basic_block* bb_{nullptr};
+  source_span loc_{};
 
 public:
   builder() = default;
   builder(type_table* tt)
       : tt_(tt) {}
+
+  auto with_loc(source_span loc) noexcept -> loc_guard {
+    return loc_guard{*this, std::exchange(loc_, loc)};
+  }
 
   void insert_at(basic_block* bb);
 
@@ -52,7 +64,7 @@ public:
   [[nodiscard]]
   auto block(function* fn = nullptr) -> basic_block*;
 
-  auto alloca(type* ty) -> value*;
+  auto alloc(type* ty, symbol* sym = nullptr) -> value*;
   auto load(value* ptr) -> value*;
   auto store(value* val, value* ptr) -> value*;
   auto add(value* lhs, value* rhs) -> value*;
@@ -69,6 +81,7 @@ private:
     auto* ins = ir_arena::alloc<T>();
     ins->kind = kind;
     ins->type = ty;
+    ins->loc = loc_;
 
     ins->operands =
         span<use>{ir_arena::alloc_array<use>(operands.size()), operands.size()};

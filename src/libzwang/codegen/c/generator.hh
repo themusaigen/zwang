@@ -22,17 +22,28 @@
 #include <core/types/primitives.hh>
 #include <core/types/string.hh>
 #include <core/types/unordered_map.hh>
+#include <core/types/unordered_set.hh>
 #include <ir/ir.hh>
+#include <source/manager.hh>
 
 namespace zwang::c {
 class ir_generator {
 private:
+  source_manager* mgr_{};
+  u32 file_id_{};
+  usz last_emitted_line_{0};
   u64 counter_{};
   u64 bb_counter_{};
   unordered_map<ir::value*, u64> values_{};
   unordered_map<ir::value*, u64> blocks_{};
+  unordered_map<ir::value*, string> name_map_{};
+  unordered_set<string> used_names_{};
 
 public:
+  ir_generator(source_manager* manager, u32 file_id)
+      : mgr_(manager)
+      , file_id_(file_id) {}
+
   [[nodiscard]]
   auto generate(ir::value* val) noexcept -> string;
 
@@ -73,6 +84,9 @@ private:
   [[nodiscard]]
   auto lookup(ir::value* val) noexcept -> string;
 
+  auto escape_c_keywords(string name) noexcept -> string;
+  auto make_name(ir::value* val) noexcept -> string;
+
   auto id(ir::value* val) noexcept -> u64 {
     auto [it, was_inserted] = values_.try_emplace(val, counter_);
     if (was_inserted) {
@@ -91,7 +105,8 @@ private:
 };
 
 [[nodiscard]]
-inline auto generate(ir::value* node) -> string {
-  return ir_generator{}.generate(node);
+inline auto generate(source_manager* mgr, u32 file_id, ir::value* node)
+    -> string {
+  return ir_generator{mgr, file_id}.generate(node);
 }
 } // namespace zwang::c

@@ -32,6 +32,7 @@ auto tcc::initialize(u32 output_type) -> bool {
     return false;
   }
 
+  tcc_set_options(state_, "-gdwarf");
   tcc_set_lib_path(state_, get_executable_dir().parent_path().string().c_str());
   tcc_set_output_type(state_, output_type);
   tcc_set_error_func(state_, nullptr, [](void*, const char* message) {

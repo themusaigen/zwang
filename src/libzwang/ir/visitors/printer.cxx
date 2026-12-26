@@ -37,13 +37,13 @@ auto printer::print(constant_integer* val) noexcept -> string {
 [[nodiscard]]
 auto printer::print(alloca_instruction* ins) noexcept -> string {
   return fmt::format(
-      "  %{} = alloca {}", id(ins), to_string(ins->allocated_type));
+      "  {} = alloca {}", lookup(ins), to_string(ins->allocated_type));
 }
 
 [[nodiscard]]
 auto printer::print(load_instruction* ins) noexcept -> string {
-  return fmt::format("  %{} = load {}, {} {}",
-                     id(ins),
+  return fmt::format("  {} = load {}, {} {}",
+                     lookup(ins),
                      to_string(ins->type),
                      to_string(ins->operand(0)->type),
                      lookup(ins->operand(0)));
@@ -60,8 +60,8 @@ auto printer::print(store_instruction* ins) noexcept -> string {
 
 [[nodiscard]]
 auto printer::print(add_instruction* ins) noexcept -> string {
-  return fmt::format("  %{} = add {} {}, {}",
-                     id(ins),
+  return fmt::format("  {} = add {} {}, {}",
+                     lookup(ins),
                      to_string(ins->type),
                      lookup(ins->operand(0)),
                      lookup(ins->operand(1)));
@@ -69,8 +69,8 @@ auto printer::print(add_instruction* ins) noexcept -> string {
 
 [[nodiscard]]
 auto printer::print(sub_instruction* ins) noexcept -> string {
-  return fmt::format("  %{} = sub {} {}, {}",
-                     id(ins),
+  return fmt::format("  {} = sub {} {}, {}",
+                     lookup(ins),
                      to_string(ins->type),
                      lookup(ins->operand(0)),
                      lookup(ins->operand(1)));
@@ -78,8 +78,8 @@ auto printer::print(sub_instruction* ins) noexcept -> string {
 
 [[nodiscard]]
 auto printer::print(mul_instruction* ins) noexcept -> string {
-  return fmt::format("  %{} = mul {} {}, {}",
-                     id(ins),
+  return fmt::format("  {} = mul {} {}, {}",
+                     lookup(ins),
                      to_string(ins->type),
                      lookup(ins->operand(0)),
                      lookup(ins->operand(1)));
@@ -87,8 +87,8 @@ auto printer::print(mul_instruction* ins) noexcept -> string {
 
 [[nodiscard]]
 auto printer::print(div_instruction* ins) noexcept -> string {
-  return fmt::format("  %{} = div {} {}, {}",
-                     id(ins),
+  return fmt::format("  {} = div {} {}, {}",
+                     lookup(ins),
                      to_string(ins->type),
                      lookup(ins->operand(0)),
                      lookup(ins->operand(1)));
@@ -141,6 +141,13 @@ auto printer::print(function* fn) noexcept -> string {
 auto printer::lookup(value* val) noexcept -> string {
   if (val->kind == value_kind::constant_integer) {
     return print(val);
+  }
+
+  if (val->kind == value_kind::alloca) {
+    auto* alloc = val->as<alloca_instruction>();
+    if (alloc->sym != nullptr) {
+      return fmt::format("%{}", alloc->sym->name);
+    }
   }
 
   return fmt::format("%{}", id(val));
