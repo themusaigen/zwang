@@ -22,8 +22,6 @@
 #include <core/types/pair.hh>
 #include <core/types/unordered_map.hh>
 
-#include <cstdlib>
-
 using namespace zwang;
 using namespace zwang::ast;
 
@@ -78,16 +76,16 @@ auto parser::parse_fn() -> ast::untyped_node* {
     auto* decl = ast_arena::alloc<untyped_function_decl>();
     decl->kind = node_kind::function_declaration;
     decl->body = parse_block();
-    decl->name = std::move(identifier);
+    decl->name = identifier;
     decl->loc = loc;
     decl->loc.end = decl->body->loc.end;
     return decl;
-  } else {
-    report("expected '{'");
-    synchronize();
-    loc.end = stream_.peek(-1).loc.end;
-    return error(loc);
   }
+
+  report("expected '{'");
+  synchronize();
+  loc.end = stream_.peek(-1).loc.end;
+  return error(loc);
 }
 
 [[nodiscard]]
@@ -158,7 +156,7 @@ auto parser::parse_variable_declaration() -> ast::untyped_node* {
   if (stream_.match(token_kind::eq)) {
     auto* decl = ast_arena::alloc<untyped_variable_decl>();
     decl->kind = node_kind::variable_declaration;
-    decl->name = std::move(identifier);
+    decl->name = identifier;
     decl->initializer = parse_expression();
     decl->loc = loc;
 
@@ -172,12 +170,12 @@ auto parser::parse_variable_declaration() -> ast::untyped_node* {
     }
 
     return decl;
-  } else {
-    report("expected '='");
-    synchronize();
-    loc.end = stream_.peek(-1).loc.end;
-    return error(loc);
   }
+
+  report("expected '='");
+  synchronize();
+  loc.end = stream_.peek(-1).loc.end;
+  return error(loc);
 }
 
 [[nodiscard]]
@@ -290,7 +288,8 @@ auto parser::parse_identifier() -> maybe<identifier_lit> {
     return nothing();
   }
 
-  return some(identifier_lit{stream_.peek(-1).data, stream_.peek(-1).loc});
+  return some(identifier_lit{.text = stream_.peek(-1).data,
+                             .loc = stream_.peek(-1).loc});
 }
 
 void parser::synchronize() {

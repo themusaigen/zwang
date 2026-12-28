@@ -58,8 +58,8 @@ TEST_CASE("[tokenstream][peek][under/overflow]") {
 }
 
 TEST_CASE("[tokenstream][check]") {
-  tokenstream stream{
-      {token{.group = token_group::number, .kind = token_kind::eof}}};
+  tokenstream stream{{token{
+      .data = {}, .group = token_group::number, .kind = token_kind::eof}}};
 
   CHECK(stream.check(token_kind::eof));
   CHECK(stream.check(token_group::number));
@@ -68,8 +68,8 @@ TEST_CASE("[tokenstream][check]") {
 }
 
 TEST_CASE("[tokenstream][match]") {
-  tokenstream stream{
-      {token{.group = token_group::number}, token{.kind = token_kind::eof}}};
+  tokenstream stream{{token{.data = {}, .group = token_group::number},
+                      token{.data = {}, .kind = token_kind::eof}}};
 
   CHECK(stream.match(token_group::number));
   CHECK(stream.check(token_kind::eof));

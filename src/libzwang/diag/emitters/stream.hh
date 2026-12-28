@@ -23,7 +23,6 @@
 #include <source/manager.hh>
 
 #include <iostream>
-#include <variant>
 
 namespace zwang {
 class stream_emitter {

@@ -21,12 +21,15 @@
 
 #include <memory/hir_arena.hh>
 
+#include <charconv>
+
 using namespace zwang;
 using namespace zwang::ast;
 
 [[nodiscard]]
 auto sema::analyze(untyped_node* node) -> typed_node* {
-  return visit(node, [this](auto* node) { return accept(node); });
+  return visit(node,
+               [this](auto* node) -> typed_node* { return accept(node); });
 }
 
 [[nodiscard]]
@@ -40,9 +43,16 @@ auto sema::accept(untyped_error_node* node) -> typed_node* {
 
 [[nodiscard]]
 auto sema::accept(untyped_number_lit* node) -> typed_node* {
+  i32 value{};
+  if (std::from_chars(
+          node->value.data(), node->value.data() + node->value.size(), value)
+          .ec != std::errc()) {
+    return error("couldn't parse integer literal", node->loc);
+  }
+
   auto* literal = hir_arena::alloc<typed_number_lit>();
   literal->kind = node->kind;
-  literal->value = std::stoi(node->value.data());
+  literal->value = value;
   literal->type = tt_->int32();
   literal->loc = node->loc;
   return literal;
@@ -98,11 +108,12 @@ auto sema::accept(untyped_variable_decl* node) -> typed_node* {
   decl->kind = node->kind;
   decl->loc = node->loc;
   decl->initializer = initializer;
-  decl->symbol =
-      st_->insert(symbol{.name = node->name->text,
-                         .type = as_expr(decl->initializer)->type,
-                         .kind = symbol_kind::var,
-                         .flags = {.is_mut = false, .is_used = false}});
+  decl->symbol = st_->insert(symbol{
+      .name = node->name->text,
+      .type = as_expr(decl->initializer)->type,
+      .flags = {.is_mut = 0, .is_used = 0},
+      .kind = symbol_kind::var,
+  });
 
   return decl;
 }
@@ -156,11 +167,12 @@ auto sema::accept(untyped_function_decl* node) -> ast::typed_node* {
   decl->kind = node->kind;
   decl->loc = node->loc;
   decl->body = body;
-  decl->symbol =
-      st_->insert(symbol{.name = node->name->text,
-                         .type = nullptr,
-                         .kind = symbol_kind::func,
-                         .flags = {.is_mut = false, .is_used = false}});
+  decl->symbol = st_->insert(symbol{
+      .name = node->name->text,
+      .type = nullptr,
+      .flags = {.is_mut = 0, .is_used = 0},
+      .kind = symbol_kind::func,
+  });
 
   return decl;
 }

@@ -69,6 +69,17 @@ void value::replace_all_uses_with(value* new_val) noexcept {
   }
 }
 
+[[nodiscard]]
+auto user::operand(size_t idx) const noexcept -> value* {
+  ASSERT(idx < operands.size());
+  return operands[idx].val;
+}
+
+void user::set_operand(size_t idx, value* new_val) const noexcept {
+  ASSERT(idx < operands.size());
+  operands[idx].set(new_val);
+}
+
 void basic_block::push_back(instruction* ins) {
   ASSERT(ins != nullptr);
   ins->bb = this;

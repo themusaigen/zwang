@@ -32,7 +32,7 @@ namespace zwang {
 class lexer {
 public:
   struct error {
-    string message{};
+    string message;
     source_span loc{};
     string_view cause;
   };
@@ -40,7 +40,7 @@ public:
   using reporter_type = function<void(error)>;
 
 private:
-  charstream stream_{};
+  charstream stream_;
   reporter_type reporter_{nullptr};
 
 public:
@@ -53,12 +53,12 @@ public:
 
 private:
   [[nodiscard]]
-  auto read(bool at_line_start) -> token;
-
-  [[nodiscard]] auto pos() const noexcept -> u32 { return stream_.offset(); }
+  auto pos() const noexcept -> u32 {
+    return stream_.offset();
+  }
 
   [[nodiscard]]
-  auto loc(u32 start, u32 end) const noexcept -> source_span {
+  static auto loc(u32 start, u32 end) noexcept -> source_span {
     return {.start = start, .end = end};
   }
 

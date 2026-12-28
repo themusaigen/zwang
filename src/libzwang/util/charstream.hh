@@ -34,7 +34,7 @@ struct decoded_char {
 
 class charstream {
 private:
-  string_view content_{};
+  string_view content_;
   u32 offset_{};
 
 public:

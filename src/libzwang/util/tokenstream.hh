@@ -26,13 +26,12 @@
 
 #include <lexer/token.hh>
 
-#include <concepts>
 #include <utility>
 
 namespace zwang {
 class tokenstream {
 private:
-  vector<token> tokens_{};
+  vector<token> tokens_;
   usz offset_{};
 
 public:
@@ -55,7 +54,7 @@ public:
     ASSERT(!tokens_.empty(), "expected at least <eof> token");
 
     const i64 index{static_cast<i64>(offset_) + offset};
-    if (index < 0 || index >= static_cast<i64>(tokens_.size())) {
+    if (index < 0 || index >= static_cast<i64>(tokens_.size())) { // NOLINT
       return tokens_.back();
     }
 
@@ -75,7 +74,7 @@ public:
   template <typename... Args>
   [[nodiscard]]
   auto check_at(usz offset, Args... expected) const noexcept -> bool {
-    const auto& tok = peek(offset);
+    const auto& tok = peek(static_cast<i64>(offset));
     return (matches(tok, expected) || ...);
   }
 

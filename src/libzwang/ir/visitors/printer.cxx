@@ -26,7 +26,10 @@ using namespace zwang::ir;
 
 [[nodiscard]]
 auto printer::print(value* val) noexcept -> string {
-  return visit(val, [this](auto* val) { return print(val); });
+  return visit(
+      val,
+      [](constant_integer* val) -> string { return print(val); },
+      [this](auto* val) -> string { return this->print(val); });
 }
 
 [[nodiscard]]
@@ -98,11 +101,10 @@ auto printer::print(div_instruction* ins) noexcept -> string {
 auto printer::print(ret_instruction* ins) noexcept -> string {
   if (ins->operands.empty()) {
     return fmt::format("  ret");
-  } else {
-    return fmt::format("  ret {} {}",
-                       to_string(ins->operand(0)->type),
-                       lookup(ins->operand(0)));
   }
+
+  return fmt::format(
+      "  ret {} {}", to_string(ins->operand(0)->type), lookup(ins->operand(0)));
 }
 
 [[nodiscard]]

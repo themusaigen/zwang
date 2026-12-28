@@ -37,7 +37,8 @@ auto charstream::decode() const noexcept -> maybe<decoded_char> {
   u8 state{utf8::accept};
 
   char32_t codepoint{};
-  const usz capacity{std::min<usz>(4U, content_.size() - offset_)};
+  const u8 capacity{
+      static_cast<u8>(std::min<usz>(4U, content_.size() - offset_))};
   for (u8 i = 0; i < capacity; ++i) {
     const u8 byte = static_cast<u8>(content_[offset_ + i]);
     switch (utf8::decode(state, codepoint, byte)) {

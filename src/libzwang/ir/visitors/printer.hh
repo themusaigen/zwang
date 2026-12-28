@@ -28,8 +28,8 @@ class printer {
 private:
   u64 counter_{};
   u64 bb_counter_{};
-  unordered_map<value*, u64> values_{};
-  unordered_map<value*, u64> blocks_{};
+  unordered_map<value*, u64> values_;
+  unordered_map<value*, u64> blocks_;
 
 public:
   [[nodiscard]]
@@ -37,7 +37,7 @@ public:
 
 private:
   [[nodiscard]]
-  auto print(constant_integer* val) noexcept -> string;
+  static auto print(constant_integer* val) noexcept -> string;
 
   [[nodiscard]]
   auto print(alloca_instruction* ins) noexcept -> string;

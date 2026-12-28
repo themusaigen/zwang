@@ -90,25 +90,27 @@ auto zwang::to_string(token_kind kind) -> string {
 
 [[nodiscard]]
 auto zwang::to_string(const token& token) -> string {
+  // NOLINTBEGIN(readability-avoid-nested-conditional-operator)
   return fmt::format("[{}..{}) {} {:?}\n",
                      token.loc.start,
                      token.loc.end,
-                     (token.kind == token_kind::eof)     ? ("<EOF>")
-                     : (token.kind == token_kind::error) ? ("<ERROR>")
+                     (token.kind == token_kind::eof)     ? "<EOF>"
+                     : (token.kind == token_kind::error) ? "<ERROR>"
                      : (token.kind == token_kind::none)
                          ? (to_string(token.group))
                          : (fmt::format("{}::{}",
                                         to_string(token.group),
                                         to_string(token.kind))),
                      token.data);
+  // NOLINTEND(readability-avoid-nested-conditional-operator)
 }
 
 [[nodiscard]]
 auto zwang::to_string(const vector<token>& tokens) -> string {
   string output{};
 
-  for (usz i = 0, size = tokens.size(); i < size; ++i) {
-    output += to_string(tokens[i]);
+  for (const auto& token : tokens) {
+    output += to_string(token);
   }
 
   return output;

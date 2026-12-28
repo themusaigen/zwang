@@ -24,17 +24,29 @@
 
 #include <libtcc.h>
 
+#include <utility>
+
 namespace zwang::backend {
 class tcc {
 private:
   TCCState* state_{nullptr};
 
 public:
-  tcc() = default;
-  ~tcc() {
+  constexpr tcc() noexcept = default;
+  ~tcc() noexcept {
     if (state_ != nullptr) {
       tcc_delete(state_);
     }
+  }
+
+  tcc(const tcc&) = delete;
+  constexpr tcc(tcc&& other) noexcept
+      : state_(std::exchange(other.state_, nullptr)) {}
+
+  auto operator=(const tcc&) noexcept -> tcc& = delete;
+  constexpr auto operator=(tcc&& other) noexcept -> tcc& {
+    state_ = std::exchange(other.state_, nullptr);
+    return *this;
   }
 
   [[nodiscard]]

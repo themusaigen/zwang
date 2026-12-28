@@ -32,23 +32,21 @@ auto cfg_lowerer::lower(typed_node* node) -> value* {
   auto guard = builder_.with_loc(node->loc);
   return visit(
       node,
-      // clang-format off
-               match {
-               [this](typed_function_decl* node) -> value* { return lower(node); },
-               [this](typed_binary_expr* node) -> value* { return lower(node); },
-               [this](typed_number_lit* node) -> value* { return lower(node); },
-               [this](typed_expr_stmt* node) -> value* { return lower(node); },
-               [this](typed_block_expr* node) -> value* { return lower(node); },
-               [this](typed_variable_expr* node) -> value* { return lower(node); },
-               [this](typed_variable_decl* node) -> value* { return lower(node); },
-               [this](auto* node) -> value* { TODO("lower node {}", to_string(node->kind)); }
-               });
-  // clang-format on
+      [this](typed_function_decl* node) -> value* { return lower(node); },
+      [this](typed_binary_expr* node) -> value* { return lower(node); },
+      [](typed_number_lit* node) -> value* { return lower(node); },
+      [this](typed_expr_stmt* node) -> value* { return lower(node); },
+      [this](typed_block_expr* node) -> value* { return lower(node); },
+      [this](typed_variable_expr* node) -> value* { return lower(node); },
+      [this](typed_variable_decl* node) -> value* { return lower(node); },
+      [](auto* node) -> value* {
+        TODO("lower node {}", to_string(node->kind));
+      });
 }
 
 [[nodiscard]]
 auto cfg_lowerer::lower(typed_number_lit* node) -> value* {
-  auto* c = builder_.constant(node->value);
+  auto* c = builder::constant(static_cast<i32>(node->value));
   c->type = node->type;
   return c;
 }
@@ -105,7 +103,7 @@ auto cfg_lowerer::lower(typed_variable_decl* node) -> ir::value* {
 
   // Insert `alloca` before terminator.
   auto* entry_bb = current_fn_->blocks().front();
-  if (auto term = entry_bb->terminator(); term != nullptr) {
+  if (auto* term = entry_bb->terminator(); term != nullptr) {
     entry_bb->insert_before(term, alloca);
   } else {
     entry_bb->push_back(alloca);
@@ -120,7 +118,7 @@ auto cfg_lowerer::lower(typed_variable_decl* node) -> ir::value* {
 auto cfg_lowerer::lower(typed_function_decl* node) -> value* {
   locals_.clear();
 
-  auto* fn = builder_.func(node->symbol);
+  auto* fn = builder::func(node->symbol);
   fn->loc = node->loc;
 
   builder_.insert_at(builder_.block(fn));

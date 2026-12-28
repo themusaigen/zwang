@@ -21,7 +21,7 @@
 
 #include <core/types/primitives.hh>
 
-#if defined(DOCTEST_LIBRARY_INCLUDED)
+#ifdef DOCTEST_LIBRARY_INCLUDED
   #include <ostream>
 #endif
 
@@ -36,7 +36,7 @@ inline auto operator==(const source_location& a,
   return a.line == b.line && a.column == b.column;
 }
 
-#if defined(DOCTEST_LIBRARY_INCLUDED)
+#ifdef DOCTEST_LIBRARY_INCLUDED
 inline auto operator<<(std::ostream& os, const source_location& loc)
     -> std::ostream& {
   os << "{line: " << loc.line << ", column: " << loc.column << "}";

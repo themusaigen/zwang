@@ -31,6 +31,7 @@ Requirements:
 * GNU Make
 * Git (Zwang will download [fmtlib](https://github.com/fmtlib/fmt), [TinyCC (libtcc)](https://repo.or.cz/tinycc.git))
 * C++ compiler with C++23 support.
+* (Optional) bear & clangd-tidy for static analysis with command `make tidy`
 
 
 |C++ compiler|State|

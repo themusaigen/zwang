@@ -29,8 +29,8 @@
 namespace zwang::ast {
 class cfg_lowerer {
 private:
-  unordered_map<symbol*, ir::value*> locals_{};
-  ir::builder builder_{};
+  unordered_map<symbol*, ir::value*> locals_;
+  ir::builder builder_;
   ir::function* current_fn_{nullptr};
 
 public:
@@ -42,7 +42,7 @@ public:
 
 private:
   [[nodiscard]]
-  auto lower(typed_number_lit* node) -> ir::value*;
+  static auto lower(typed_number_lit* node) -> ir::value*;
 
   [[nodiscard]]
   auto lower(typed_binary_expr* node) -> ir::value*;

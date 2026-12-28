@@ -40,3 +40,5 @@
 third-party/fmtlib/*
 third-party/libtcc/tcc
 !third-party/fmtlib/Makefile
+
+.cache/

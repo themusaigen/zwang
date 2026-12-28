@@ -76,14 +76,20 @@ auto utf8::count(string_view str) noexcept -> u32 {
 }
 
 [[nodiscard]]
-auto len(u8 ch) noexcept -> usz {
+auto utf8::len(u8 ch) noexcept -> usz {
   if (ch < 0x80) {
     return 1;
-  } else if ((ch & 0xE0) == 0xC0) {
+  }
+
+  if ((ch & 0xE0) == 0xC0) {
     return 2;
-  } else if ((ch & 0xF0) == 0xE0) {
+  }
+
+  if ((ch & 0xF0) == 0xE0) {
     return 3;
-  } else if ((ch & 0xF8) == 0xF0) {
+  }
+
+  if ((ch & 0xF8) == 0xF0) {
     return 4;
   }
   return 1;

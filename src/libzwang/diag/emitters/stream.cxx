@@ -22,9 +22,6 @@
 #include <fmt/base.h>
 #include <fmt/ostream.h>
 
-#include <cstdio>
-#include <print>
-
 using namespace zwang;
 
 void stream_emitter::emit(const source_manager& manager,

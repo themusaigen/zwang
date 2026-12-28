@@ -19,12 +19,13 @@
 
 #include <backend/libtcc/runtime.hh>
 
+#include <core/types/array.hh>
 #include <core/types/string.hh>
 
 #ifdef _WIN32
   #include <windows.h>
 #else
-  #include <limits.h>
+  #include <climits> // NOLINT
   #include <unistd.h>
 #endif
 
@@ -32,12 +33,13 @@
 auto zwang::get_executable_dir() -> path {
   // ref: https://stackoverflow.com/questions/1528298/get-path-of-executable
 #ifdef _WIN32
+  // TODO: tidy this when switch on Windows
   wchar_t path[MAX_PATH] = {0};
   GetModuleFileNameW(NULL, path, MAX_PATH);
   return path;
 #else
-  char result[PATH_MAX];
-  ssize_t count = readlink("/proc/self/exe", result, PATH_MAX);
-  return string(result, (count > 0) ? count : 0);
+  array<char, PATH_MAX> result{};
+  ssize_t count = readlink("/proc/self/exe", result.data(), result.size());
+  return string(result.data(), (count > 0) ? count : 0);
 #endif
 }

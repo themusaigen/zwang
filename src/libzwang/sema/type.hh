@@ -36,7 +36,7 @@ struct type {
     bool is_signed{false};
   };
 
-  variant<error, unit, label, ptr, integer> info{};
+  variant<error, unit, label, ptr, integer> info;
   u32 id{};
   u32 size{};
   u32 alignment{};

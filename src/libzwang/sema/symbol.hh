@@ -28,14 +28,14 @@ namespace zwang {
 enum class symbol_kind : u8 { var, type, func };
 
 struct symbol {
-  string_view name{};
+  string_view name;
   struct type* type{nullptr};
   struct symbol* back{nullptr};
   u32 depth{0};
-  symbol_kind kind{};
   struct {
-    u8 is_mut : 1;
-    u8 is_used : 1;
+    u32 is_mut : 1;
+    u32 is_used : 1;
   } flags{};
+  symbol_kind kind{};
 };
 } // namespace zwang

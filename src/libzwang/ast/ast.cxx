@@ -24,7 +24,7 @@
 using namespace zwang;
 
 [[nodiscard]]
-auto ast::to_string(operation_kind kind) -> string {
+auto ast::to_string(operation_kind kind) -> string_view {
   switch (kind) {
   case operation_kind::none:
     return "<none>";
@@ -42,7 +42,7 @@ auto ast::to_string(operation_kind kind) -> string {
 }
 
 [[nodiscard]]
-auto ast::to_operator(operation_kind kind) -> string {
+auto ast::to_operator(operation_kind kind) -> string_view {
   switch (kind) {
   case operation_kind::add:
     return "+";

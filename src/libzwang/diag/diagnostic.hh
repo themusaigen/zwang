@@ -25,7 +25,7 @@
 
 namespace zwang {
 struct diagnostic {
-  string message{};
+  string message;
   source_info info{};
 };
 } // namespace zwang

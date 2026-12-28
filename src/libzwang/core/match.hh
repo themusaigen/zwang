@@ -20,11 +20,11 @@
 #pragma once
 
 namespace zwang {
-template <class... Fs>
+template <typename... Fs>
 struct match : Fs... {
   using Fs::operator()...;
 };
 
-template <class... Fs>
+template <typename... Fs>
 match(Fs...) -> match<Fs...>;
 } // namespace zwang

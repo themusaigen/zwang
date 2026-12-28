@@ -22,6 +22,7 @@
 #include <ast/node_kind.hh>
 
 #include <core/macro.hh>
+#include <core/match.hh>
 #include <core/types/optional.hh>
 #include <core/types/primitives.hh>
 #include <core/types/span.hh>
@@ -49,7 +50,7 @@ struct typed {};
 struct untyped {};
 
 struct identifier_lit {
-  string_view text{};
+  string_view text;
   source_span loc{};
 };
 
@@ -60,10 +61,10 @@ template <>
 struct node_traits<untyped> {
   struct expression_base {};
   struct declaration_base {
-    maybe<identifier_lit> name{};
+    maybe<identifier_lit> name;
   };
   struct variable_base {
-    string_view name{};
+    string_view name;
   };
 
   using number_t = string_view;
@@ -203,11 +204,17 @@ auto visit(node<Phase>* node, F&& visitor) {
 #undef ZWANG_HANDLE_CASE
 }
 
+template <typename Phase, typename... Fs>
 [[nodiscard]]
-auto to_string(operation_kind kind) -> string;
+auto visit(node<Phase>* node, Fs&&... visitors) {
+  return visit(node, match{std::forward<Fs>(visitors)...});
+}
 
 [[nodiscard]]
-auto to_operator(operation_kind kind) -> string;
+auto to_string(operation_kind kind) -> string_view;
+
+[[nodiscard]]
+auto to_operator(operation_kind kind) -> string_view;
 
 [[nodiscard]]
 auto to_operation_kind(token_kind kind) -> operation_kind;

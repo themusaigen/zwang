@@ -29,9 +29,27 @@ namespace zwang::ir {
 class builder {
 public:
   struct loc_guard {
-    builder& b;
+    builder* b;
     source_span prev;
-    ~loc_guard() { b.loc_ = prev; }
+
+    constexpr loc_guard(builder* b, source_span prev) noexcept
+        : b(b)
+        , prev(prev) {}
+    constexpr ~loc_guard() noexcept {
+      if (b != nullptr) {
+        b->loc_ = prev;
+      }
+    }
+    constexpr loc_guard(const loc_guard&) noexcept = delete;
+    constexpr loc_guard(loc_guard&& other) noexcept
+        : b(std::exchange(other.b, nullptr))
+        , prev(other.prev) {}
+    constexpr auto operator=(const loc_guard&) noexcept -> loc_guard& = delete;
+    constexpr auto operator=(loc_guard&& other) noexcept -> loc_guard& {
+      b = std::exchange(other.b, nullptr);
+      prev = other.prev;
+      return *this;
+    }
   };
 
 private:
@@ -45,7 +63,7 @@ public:
       : tt_(tt) {}
 
   auto with_loc(source_span loc) noexcept -> loc_guard {
-    return loc_guard{*this, std::exchange(loc_, loc)};
+    return loc_guard{this, std::exchange(loc_, loc)};
   }
 
   void insert_at(basic_block* bb);
@@ -56,10 +74,10 @@ public:
   }
 
   [[nodiscard]]
-  auto constant(i32 val) -> value*;
+  static auto constant(i32 val) -> value*;
 
   [[nodiscard]]
-  auto func(symbol* sym = nullptr) -> function*;
+  static auto func(symbol* sym = nullptr) -> function*;
 
   [[nodiscard]]
   auto block(function* fn = nullptr) -> basic_block*;

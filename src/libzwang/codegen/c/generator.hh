@@ -34,10 +34,10 @@ private:
   usz last_emitted_line_{0};
   u64 counter_{};
   u64 bb_counter_{};
-  unordered_map<ir::value*, u64> values_{};
-  unordered_map<ir::value*, u64> blocks_{};
-  unordered_map<ir::value*, string> name_map_{};
-  unordered_set<string> used_names_{};
+  unordered_map<ir::value*, u64> values_;
+  unordered_map<ir::value*, u64> blocks_;
+  unordered_map<ir::value*, string> name_map_;
+  unordered_set<string> used_names_;
 
 public:
   ir_generator(source_manager* manager, u32 file_id)
@@ -49,7 +49,7 @@ public:
 
 private:
   [[nodiscard]]
-  auto generate(ir::constant_integer* val) noexcept -> string;
+  static auto generate(ir::constant_integer* val) noexcept -> string;
 
   [[nodiscard]]
   auto generate(ir::alloca_instruction* ins) noexcept -> string;
@@ -84,7 +84,10 @@ private:
   [[nodiscard]]
   auto lookup(ir::value* val) noexcept -> string;
 
-  auto escape_c_keywords(string name) noexcept -> string;
+  [[nodiscard]]
+  static auto escape_c_keywords(string name) noexcept -> string;
+
+  [[nodiscard]]
   auto make_name(ir::value* val) noexcept -> string;
 
   auto id(ir::value* val) noexcept -> u64 {

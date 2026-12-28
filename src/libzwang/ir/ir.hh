@@ -20,6 +20,7 @@
 #pragma once
 
 #include <core/macro.hh>
+#include <core/match.hh>
 #include <core/types/primitives.hh>
 #include <core/types/span.hh>
 #include <core/types/string.hh>
@@ -32,14 +33,12 @@
 
 namespace zwang::ir {
 enum class value_kind : u8 {
-  none,
+  none = 0,
   constant_integer,
   basic_block,
   function,
 
-  instructions_begin,
-
-  alloca = instructions_begin,
+  alloca,
   load,
   store,
 
@@ -48,8 +47,6 @@ enum class value_kind : u8 {
   mul,
   div,
   ret,
-
-  instructions_end
 };
 
 struct value;
@@ -73,7 +70,7 @@ struct use {
 
       iterator(use* u) noexcept
           : current(u)
-          , next(u ? u->next : nullptr) {}
+          , next(u != nullptr ? u->next : nullptr) {}
 
       [[nodiscard]]
       auto operator*() const noexcept -> use* {
@@ -82,7 +79,7 @@ struct use {
 
       auto operator++() noexcept -> iterator& {
         current = next;
-        next = current ? current->next : nullptr;
+        next = current != nullptr ? current->next : nullptr;
         return *this;
       }
 
@@ -100,11 +97,11 @@ struct use {
     use* head{nullptr};
 
     [[nodiscard]]
-    iterator begin() const noexcept {
+    constexpr auto begin() const noexcept -> iterator {
       return iterator{head};
     }
     [[nodiscard]]
-    iterator end() const noexcept {
+    constexpr static auto end() noexcept -> iterator {
       return iterator{nullptr};
     }
   };
@@ -118,7 +115,7 @@ struct use {
 };
 
 struct value {
-  class type* type{nullptr};
+  struct type* type{nullptr};
   value_kind kind{};
   use* uses{nullptr};
 
@@ -156,16 +153,11 @@ struct constant_integer : constant {
 };
 
 struct user : value {
-  span<use> operands{};
+  span<use> operands;
 
   [[nodiscard]]
-  auto operand(size_t idx) const noexcept -> value* {
-    return operands[idx].val;
-  }
-
-  void set_operand(size_t idx, value* new_val) noexcept {
-    operands[idx].set(new_val);
-  }
+  auto operand(size_t idx) const noexcept -> value*;
+  void set_operand(size_t idx, value* new_val) const noexcept;
 };
 
 struct instruction : user, intrusive_node<instruction> {
@@ -179,8 +171,8 @@ struct mul_instruction : instruction {};
 struct div_instruction : instruction {};
 struct ret_instruction : instruction {};
 struct alloca_instruction : instruction {
-  class type* allocated_type{nullptr};
-  class symbol* sym{nullptr};
+  struct type* allocated_type{nullptr};
+  struct symbol* sym{nullptr};
 };
 struct load_instruction : instruction {};
 struct store_instruction : instruction {};
@@ -291,4 +283,11 @@ auto visit(value* val, F&& visitor) {
 
 #undef ZWANG_HANDLE_CASE
 }
+
+template <typename... Fs>
+[[nodiscard]]
+auto visit(value* val, Fs&&... visitors) {
+  return visit(val, match{std::forward<Fs>(visitors)...});
+}
+
 } // namespace zwang::ir

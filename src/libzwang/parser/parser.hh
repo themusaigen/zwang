@@ -34,21 +34,21 @@ namespace zwang {
 class parser {
 public:
   struct diagnostic {
-    string message{};
+    string message;
     source_span loc{};
   };
 
   using reporter_type = function<void(diagnostic)>;
 
 private:
-  tokenstream stream_{};
+  tokenstream stream_;
   reporter_type reporter_{nullptr};
-  vector<ast::untyped_node*> scratch_buffer_{};
+  vector<ast::untyped_node*> scratch_buffer_;
 
 public:
   parser(vector<token> tokens, reporter_type reporter = nullptr)
       : stream_(std::move(tokens))
-      , reporter_(reporter) {}
+      , reporter_(std::move(reporter)) {}
 
   [[nodiscard]]
   auto parse_program() -> ast::untyped_node*;
@@ -72,7 +72,7 @@ private:
   auto error(string message) -> ast::untyped_node*;
 
   [[nodiscard]]
-  auto error(source_span loc) -> ast::untyped_node*;
+  static auto error(source_span loc) -> ast::untyped_node*;
 };
 
 [[nodiscard]]

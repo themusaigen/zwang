@@ -22,7 +22,6 @@
 #include <util/path.hh>
 
 #include <fstream>
-#include <utility>
 
 using namespace zwang;
 

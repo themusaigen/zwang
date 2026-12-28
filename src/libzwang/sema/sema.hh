@@ -32,7 +32,7 @@ namespace zwang {
 class sema {
 public:
   struct diagnostic {
-    string message{};
+    string message;
     source_span loc{};
   };
 
@@ -42,7 +42,7 @@ private:
   symbol_table* st_{nullptr};
   type_table* tt_{nullptr};
   reporter_type reporter_{nullptr};
-  vector<ast::typed_node*> scratch_buffer_{};
+  vector<ast::typed_node*> scratch_buffer_;
 
 public:
   sema(symbol_table* st, type_table* tt, reporter_type reporter = nullptr)

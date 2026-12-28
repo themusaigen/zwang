@@ -23,7 +23,7 @@
 #include <core/types/pair.hh>
 #include <core/types/unordered_map.hh>
 
-#include <ctype.h>
+#include <ctype.h> // NOLINT(modernize-deprecated-headers)
 
 using namespace zwang;
 
@@ -84,9 +84,11 @@ auto lexer::next() -> token {
                  .group = token_group::number,
                  .kind = token_kind::none,
                  .bol = bol};
-  } else if (isalpha(ch) != 0 || ch == '_') {
+  }
+
+  if (isalpha(ch) != 0 || ch == '_') {
     string_view data = stream_.collect_while(
-        [](u8 ch) { return isalnum(ch) != 0 || ch == '_'; });
+        [](u8 ch) -> bool { return isalnum(ch) != 0 || ch == '_'; });
 
     auto group{token_group::identifier};
     auto kind{token_kind::none};
@@ -122,9 +124,9 @@ auto lexer::next() -> token {
                    .group = token_group::symbol,
                    .kind = it->second,
                    .bol = bol};
-    } else {
-      --remaining;
     }
+
+    --remaining;
   }
 
   stream_.advance();
@@ -141,12 +143,8 @@ auto zwang::lex(string_view data, lexer::reporter_type reporter)
 
   while (true) {
     token tok = lexer.next();
-
-    bool eof = tok.kind == token_kind::eof;
-
-    result.push_back(std::move(tok));
-
-    if (eof) {
+    result.push_back(tok);
+    if (tok.kind == token_kind::eof) {
       break;
     }
   }

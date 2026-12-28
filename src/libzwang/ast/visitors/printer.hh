@@ -111,9 +111,7 @@ private:
   [[nodiscard]]
   auto accept(typed_function_decl* node) -> string;
 
-private:
   void push_indent() { indent_ += 2; }
-
   void pop_indent() {
     if (indent_ >= 2) {
       indent_ -= 2;

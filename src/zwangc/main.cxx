@@ -41,8 +41,6 @@
 
 #include <filesystem>
 #include <fstream>
-#include <print>
-#include <sstream>
 
 using namespace zwang;
 using namespace zwang::backend;
@@ -67,28 +65,30 @@ struct configuration {
 
 void print_help() {
   vector<cli_entry> flags = {
-      {"-h, --help", "Outputs help"},
-      {"-emit-tokens",
-       "Outputs the tokens obtained after lexical analysis to a file in the "
-       "format '<path>/<name>.<ext>.tokens'"},
-      {"-emit-ast",
-       "Outputs the AST obtained after parsing to a file in the format "
-       "'<path>/<name>.<ext>.ast'"},
-      {"-emit-hir",
-       "Outputs a typed AST obtained after semantic analysis to a file in the "
-       "format '<path>/<name>.<ext>.hir'"},
-      {"-emit-ir",
-       "Outputs a CFG IR obtained after lowering to a file in the "
-       "format '<path>/<name>.<ext>.ir'"},
-      {"-emit-c",
-       "Outputs the generated C code to a file in the format "
-       "'<path>/<name>.<ext>.c', provided that no errors occurred "
-       "previously"},
-      {"-emit-errors",
-       "Outputs errors, if any, to a file in the format "
-       "'<path>/<name>.<ext>.<tokens|ast|hir>.errors'"},
-      {"-skip-compilation",
-       "Skip compilation (for debug or testing purposes only)"},
+      {.name = "-h, --help", .desc = "Outputs help"},
+      {.name = "-emit-tokens",
+       .desc = "Outputs the tokens obtained after lexical analysis to a file "
+               "in the "
+               "format '<path>/<name>.<ext>.tokens'"},
+      {.name = "-emit-ast",
+       .desc = "Outputs the AST obtained after parsing to a file in the format "
+               "'<path>/<name>.<ext>.ast'"},
+      {.name = "-emit-hir",
+       .desc = "Outputs a typed AST obtained after semantic analysis to a file "
+               "in the "
+               "format '<path>/<name>.<ext>.hir'"},
+      {.name = "-emit-ir",
+       .desc = "Outputs a CFG IR obtained after lowering to a file in the "
+               "format '<path>/<name>.<ext>.ir'"},
+      {.name = "-emit-c",
+       .desc = "Outputs the generated C code to a file in the format "
+               "'<path>/<name>.<ext>.c', provided that no errors occurred "
+               "previously"},
+      {.name = "-emit-errors",
+       .desc = "Outputs errors, if any, to a file in the format "
+               "'<path>/<name>.<ext>.<tokens|ast|hir>.errors'"},
+      {.name = "-skip-compilation",
+       .desc = "Skip compilation (for debug or testing purposes only)"},
   };
   cli::prefix("usage", "zwangc [FLAGS...] <input file>");
   cli::prefix("flags");
@@ -118,7 +118,9 @@ auto main(int argc, char** argv) -> int {
     if (arg == "-h" || arg == "--help") {
       print_help();
       return 0;
-    } else if (arg == "-emit-tokens") {
+    }
+
+    if (arg == "-emit-tokens") {
       config.emit_tokens = true;
     } else if (arg == "-emit-ast") {
       config.emit_ast = true;
@@ -191,8 +193,8 @@ auto main(int argc, char** argv) -> int {
   };
 
   /* Lexing. */
-  vector<token> tokens =
-      lex(manager.content(file_id), [file_id, &diags](lexer::error error) {
+  vector<token> tokens = lex(
+      manager.content(file_id), [file_id, &diags](lexer::error error) -> void {
         diags.report(diagnostic{.message = std::move(error.message),
                                 .info = {.file = file_id, .loc = error.loc}});
       });
@@ -212,7 +214,7 @@ auto main(int argc, char** argv) -> int {
 
   /* Parsing. */
   ast::untyped_node* untyped =
-      parse(tokens, [file_id, &diags](parser::diagnostic diag) {
+      parse(tokens, [file_id, &diags](parser::diagnostic diag) -> void {
         diags.report(diagnostic{.message = std::move(diag.message),
                                 .info = {.file = file_id, .loc = diag.loc}});
       });
@@ -234,8 +236,8 @@ auto main(int argc, char** argv) -> int {
   type_table tt{};
   symbol_table st{};
 
-  ast::typed_node* typed =
-      analyze(untyped, &st, &tt, [file_id, &diags](sema::diagnostic diag) {
+  ast::typed_node* typed = analyze(
+      untyped, &st, &tt, [file_id, &diags](sema::diagnostic diag) -> void {
         diags.report(diagnostic{.message = std::move(diag.message),
                                 .info = {.file = file_id, .loc = diag.loc}});
       });

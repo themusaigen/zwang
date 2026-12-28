@@ -32,7 +32,7 @@ using namespace zwang;
 namespace {
 void build_line_starts(vector<u32>& line_starts, string_view content) {
   line_starts.clear();
-  line_starts.reserve(content.size() / 32 + 1);
+  line_starts.reserve((content.size() / 32) + 1);
   line_starts.push_back(0);
 
   const char* data = content.data();
@@ -53,7 +53,9 @@ void build_line_starts(vector<u32>& line_starts, string_view content) {
 
 [[nodiscard]]
 auto source_manager::load(string filename, string content) -> u32 {
-  file new_file = {.name = std::move(filename), .content = std::move(content)};
+  file new_file = {.name = std::move(filename),
+                   .content = std::move(content),
+                   .line_starts = {}};
   build_line_starts(new_file.line_starts, new_file.content);
   files_.push_back(std::move(new_file));
   return files_.size() - 1;
@@ -65,7 +67,7 @@ auto source_manager::load(string content) -> u32 {
 }
 
 [[nodiscard]]
-auto source_manager::load_from_file(path path) -> u32 {
+auto source_manager::load_from_file(const path& path) -> u32 {
   std::ifstream file(path);
   if (!file.is_open()) {
     return 0;
@@ -87,6 +89,7 @@ auto source_manager::lookup(u32 id, u32 offset) const -> source_location {
   auto it = std::ranges::upper_bound(lines, offset);
 
   u32 line = static_cast<u32>(std::distance(lines.begin(), it)) - 1;
+  ASSERT(line < lines.size());
   u32 start = lines[line];
   return {.line = line + 1,
           .column = utf8::count(text.substr(start, offset - start)) + 1};

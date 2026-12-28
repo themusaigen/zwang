@@ -38,26 +38,26 @@ using namespace zwang::c;
 
 [[nodiscard]]
 auto ir_generator::generate(value* val) noexcept -> string {
-  return visit(val,
-               match{[this](constant_integer* val) { return generate(val); },
-                     [this](basic_block* bb) { return generate(bb); },
-                     [this](auto* node) {
-                       if constexpr (std::same_as<decltype(node), function*>) {
-                         last_emitted_line_ = 0;
-                       }
+  return visit(
+      val,
+      [](constant_integer* val) -> string { return generate(val); },
+      [this](basic_block* bb) -> string { return generate(bb); },
+      [this](auto* node) -> string {
+        if constexpr (std::same_as<decltype(node), function*>) {
+          last_emitted_line_ = 0;
+        }
 
-                       source_location loc =
-                           mgr_->lookup(file_id_, node->loc.start);
-                       if (last_emitted_line_ != loc.line) {
-                         last_emitted_line_ = loc.line;
-                         return fmt::format("#line {} {:?}\n{}",
-                                            loc.line,
-                                            mgr_->filename(file_id_),
-                                            generate(node));
-                       }
+        source_location loc = mgr_->lookup(file_id_, node->loc.start);
+        if (last_emitted_line_ != loc.line) {
+          last_emitted_line_ = loc.line;
+          return fmt::format("#line {} {:?}\n{}",
+                             loc.line,
+                             mgr_->filename(file_id_),
+                             generate(node));
+        }
 
-                       return generate(node);
-                     }});
+        return generate(node);
+      });
 }
 
 [[nodiscard]]
@@ -117,9 +117,9 @@ auto ir_generator::generate(div_instruction* ins) noexcept -> string {
 auto ir_generator::generate(ret_instruction* ins) noexcept -> string {
   if (ins->operands.empty()) {
     return fmt::format("  return;");
-  } else {
-    return fmt::format("  return {};", lookup(ins->operand(0)));
   }
+
+  return fmt::format("  return {};", lookup(ins->operand(0)));
 }
 
 [[nodiscard]]
@@ -144,7 +144,7 @@ auto ir_generator::generate(function* fn) noexcept -> string {
   for (basic_block* block : fn->blocks()) {
     for (instruction* ins : block->instructions()) {
       if (ins->kind == value_kind::alloca) {
-        make_name(ins);
+        [[maybe_unused]] auto _ = make_name(ins);
       }
     }
   }
@@ -202,12 +202,11 @@ auto ir_generator::escape_c_keywords(string name) noexcept -> string {
 
   static_assert(std::ranges::is_sorted(keywords));
 
-  string result(name);
   if (std::ranges::binary_search(keywords, name)) {
-    result += '_';
+    name += '_';
   }
 
-  return result;
+  return name;
 }
 
 auto ir_generator::make_name(value* val) noexcept -> string {

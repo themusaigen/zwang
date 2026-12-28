@@ -29,8 +29,8 @@
 namespace zwang {
 class symbol_table {
 private:
-  unordered_map<string_view, symbol*> symbols_{};
-  vector<symbol*> scope_{};
+  unordered_map<string_view, symbol*> symbols_;
+  vector<symbol*> scope_;
   u32 depth_{0};
 
 public:

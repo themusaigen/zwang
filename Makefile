@@ -185,11 +185,15 @@ LIBZWANG_TESTS_DIRS = tests \
 
 LIBZWANG_SRC := $(foreach directory,$(LIBZWANG_DIRS),$(wildcard $(directory)/*.cxx))
 LIBZWANG_OBJ := $(patsubst %.cxx,$(BUILD_DIR)/%$(OBJ_EXT),$(LIBZWANG_SRC))
+LIBZWANG_HDR := $(foreach directory,$(LIBZWANG_DIRS),$(wildcard $(directory)/*.hh))
 LIBZWANG := $(BIN_DIR)/libzwang$(LIB_EXT)
 
 LIBZWANG_TESTS_SRC := $(foreach directory,$(LIBZWANG_TESTS_DIRS),$(wildcard $(directory)/*.cxx))
 LIBZWANG_TESTS_OBJ := $(patsubst %.cxx,$(BUILD_DIR)/%$(OBJ_EXT),$(LIBZWANG_TESTS_SRC))
 LIBZWANG_TESTS = $(BIN_DIR)/zwang_tests$(EXE_EXT)
+
+CLANGD_TIDY ?= clangd-tidy
+TIDY_JOBS ?= $(shell nproc 2>/dev/null || echo 1)
 
 ZWANGC_SRC := src/zwangc/main.cxx
 ZWANGC_OBJ := $(patsubst %.cxx,$(BUILD_DIR)/%$(OBJ_EXT),$(ZWANGC_SRC))
@@ -304,6 +308,15 @@ clean-all: clean fmt-clean-all tcc-clean-all
 	$(call RD,build-windows-clang)
 	$(call RD,build-windows-mingw)
 
+
+compile_commands.json: $(FMT_STAMP) $(TCC_STAMP)
+	bear -- $(MAKE) -B $(LIBZWANG_OBJ) $(ZWANGC_OBJ)
+
+TIDY_FILES := $(LIBZWANG_HDR) $(LIBZWANG_SRC) $(ZWANGC_SRC)
+
+tidy: compile_commands.json
+	$(Q)$(CLANGD_TIDY) -p . -j $(TIDY_JOBS) --query-driver="$(CXX)" $(TIDY_FILES) > tidy.log
+
 info:
 	@echo BIN_DIR = $(BIN_DIR)
 	@echo BUILD_TYPE = $(BUILD_TYPE)
@@ -317,4 +330,4 @@ info:
 	@echo ARCHIVER = $(ARCHIVER)
 	@echo LDFLAGS = $(LDFLAGS)
 
-.PHONY: all info build test test-update package clean clean-all tcc-runtime
+.PHONY: all info build test test-update package clean clean-all tcc-runtime tidy
