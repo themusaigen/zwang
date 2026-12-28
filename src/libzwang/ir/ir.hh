@@ -46,7 +46,23 @@ enum class value_kind : u8 {
   sub,
   mul,
   div,
+  icmp,
+  br,
+  jmp,
   ret,
+};
+
+enum class icmp_predicate : u8 {
+  eq,  // ==
+  ne,  // !=
+  slt, // <  (signed)
+  sle, // <= (signed)
+  sgt, // >  (signed)
+  sge, // >= (signed)
+  ult, // <  (unsigned)
+  ule, // <= (unsigned)
+  ugt, // >  (unsigned)
+  uge, // >= (unsigned)
 };
 
 struct value;
@@ -169,7 +185,12 @@ struct add_instruction : instruction {};
 struct sub_instruction : instruction {};
 struct mul_instruction : instruction {};
 struct div_instruction : instruction {};
+struct icmp_instruction : instruction {
+  icmp_predicate pred{};
+};
 struct ret_instruction : instruction {};
+struct br_instruction : instruction {};
+struct jmp_instruction : instruction {};
 struct alloca_instruction : instruction {
   struct type* allocated_type{nullptr};
   struct symbol* sym{nullptr};
@@ -250,6 +271,10 @@ class module {};
 inline auto is_terminator(value_kind kind) noexcept -> bool {
   switch (kind) {
   case value_kind::ret:
+  [[fallthrough]]
+  case value_kind::br:
+  [[fallthrough]]
+  case value_kind::jmp:
     return true;
   default:
     return false;
@@ -275,6 +300,9 @@ auto visit(value* val, F&& visitor) {
     ZWANG_HANDLE_CASE(value_kind::sub, sub_instruction);
     ZWANG_HANDLE_CASE(value_kind::mul, mul_instruction);
     ZWANG_HANDLE_CASE(value_kind::div, div_instruction);
+    ZWANG_HANDLE_CASE(value_kind::icmp, icmp_instruction);
+    ZWANG_HANDLE_CASE(value_kind::br, br_instruction);
+    ZWANG_HANDLE_CASE(value_kind::jmp, jmp_instruction);
     ZWANG_HANDLE_CASE(value_kind::ret, ret_instruction);
     ZWANG_HANDLE_CASE(value_kind::function, function);
   default:
@@ -289,5 +317,11 @@ template <typename... Fs>
 auto visit(value* val, Fs&&... visitors) {
   return visit(val, match{std::forward<Fs>(visitors)...});
 }
+
+[[nodiscard]]
+auto to_string(icmp_predicate pred) noexcept -> string_view;
+
+[[nodiscard]]
+auto to_operator(icmp_predicate pred) noexcept -> string_view;
 
 } // namespace zwang::ir

@@ -42,22 +42,7 @@ auto ir_generator::generate(value* val) noexcept -> string {
       val,
       [](constant_integer* val) -> string { return generate(val); },
       [this](basic_block* bb) -> string { return generate(bb); },
-      [this](auto* node) -> string {
-        if constexpr (std::same_as<decltype(node), function*>) {
-          last_emitted_line_ = 0;
-        }
-
-        source_location loc = mgr_->lookup(file_id_, node->loc.start);
-        if (last_emitted_line_ != loc.line) {
-          last_emitted_line_ = loc.line;
-          return fmt::format("#line {} {:?}\n{}",
-                             loc.line,
-                             mgr_->filename(file_id_),
-                             generate(node));
-        }
-
-        return generate(node);
-      });
+      [this](auto* node) -> string { return generate(node); });
 }
 
 [[nodiscard]]
@@ -114,6 +99,31 @@ auto ir_generator::generate(div_instruction* ins) noexcept -> string {
 }
 
 [[nodiscard]]
+auto ir_generator::generate(icmp_instruction* ins) noexcept -> string {
+  return fmt::format("  int {} = {} {} {};",
+                     lookup(ins),
+                     lookup(ins->operand(0)),
+                     to_operator(ins->pred),
+                     lookup(ins->operand(1)));
+}
+
+[[nodiscard]]
+auto ir_generator::generate(br_instruction* ins) noexcept -> string {
+  string output;
+  output += fmt::format("  if ({}) {{\n", lookup(ins->operand(0)));
+  output += fmt::format("    goto bb{};\n", bb_id(ins->operand(1)));
+  output += fmt::format("  }} else {{\n");
+  output += fmt::format("    goto bb{};\n", bb_id(ins->operand(2)));
+  output += fmt::format("  }}");
+  return output;
+}
+
+[[nodiscard]]
+auto ir_generator::generate(jmp_instruction* ins) noexcept -> string {
+  return fmt::format("  goto bb{};", bb_id(ins->operand(0)));
+}
+
+[[nodiscard]]
 auto ir_generator::generate(ret_instruction* ins) noexcept -> string {
   if (ins->operands.empty()) {
     return fmt::format("  return;");
@@ -125,7 +135,7 @@ auto ir_generator::generate(ret_instruction* ins) noexcept -> string {
 [[nodiscard]]
 auto ir_generator::generate(basic_block* block) noexcept -> string {
   string output;
-  output += fmt::format("bb{}:\n", id(block));
+  output += fmt::format("bb{}:\n", bb_id(block));
 
   for (auto* ins : block->instructions()) {
     output += generate(ins) + '\n';
@@ -153,13 +163,11 @@ auto ir_generator::generate(function* fn) noexcept -> string {
   output += fmt::format("int {}() {{\n", fn->sym()->name);
 
   for (auto* block : fn->blocks()) {
-    id(block);
+    bb_id(block);
   }
 
   for (auto* block : fn->blocks()) {
     output += generate(block);
-
-    last_emitted_line_ = 0;
   }
 
   output += "}\n";

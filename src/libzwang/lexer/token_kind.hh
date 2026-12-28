@@ -42,6 +42,8 @@ enum class token_kind : u8 {
 
   // Keywords
   let,
-  fn
+  fn,
+  if_,
+  else_,
 };
 }

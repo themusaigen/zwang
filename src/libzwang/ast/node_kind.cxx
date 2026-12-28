@@ -32,6 +32,8 @@ auto ast::to_string(node_kind kind) -> string {
     return "number";
   case node_kind::variable:
     return "variable";
+  case node_kind::if_expression:
+    return "if_expression";
   case node_kind::binary:
     return "binary";
   case node_kind::expression_statement:

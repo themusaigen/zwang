@@ -83,6 +83,10 @@ auto zwang::to_string(token_kind kind) -> string {
     return "let";
   case token_kind::fn:
     return "fn";
+  case token_kind::if_:
+    return "if";
+  case token_kind::else_:
+    return "else";
   default:
     UNREACHABLE("to_string(token_kind)");
   }

@@ -73,6 +73,9 @@ private:
   auto accept(ast::untyped_variable_decl* node) -> ast::typed_node*;
 
   [[nodiscard]]
+  auto accept(ast::untyped_if_expr* node) -> ast::typed_node*;
+
+  [[nodiscard]]
   auto accept(ast::untyped_block_expr* node) -> ast::typed_node*;
 
   [[nodiscard]]

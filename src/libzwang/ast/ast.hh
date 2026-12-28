@@ -137,7 +137,7 @@ struct variable_expr : expression<Phase>, node_traits<Phase>::variable_base {
   ZWANG_DEFINE_CLASSOF(node_kind::variable)
 };
 
-enum class operation_kind : u8 { none, add, sub, div, mul };
+enum class operation_kind : u8 { none, add, sub, div, mul, eqeq };
 
 template <typename Phase>
 struct binary_expr : expression<Phase> {
@@ -163,6 +163,15 @@ struct variable_decl : declaration<Phase> {
   node<Phase>* initializer{nullptr};
 
   ZWANG_DEFINE_CLASSOF(node_kind::variable_declaration)
+};
+
+template <typename Phase>
+struct if_expr : expression<Phase> {
+  node<Phase>* condition{nullptr};
+  node<Phase>* then_branch{nullptr};
+  node<Phase>* else_branch{nullptr};
+
+  ZWANG_DEFINE_CLASSOF(node_kind::if_expression)
 };
 
 template <typename Phase>
@@ -195,6 +204,7 @@ auto visit(node<Phase>* node, F&& visitor) {
     ZWANG_HANDLE_CASE(node_kind::binary, binary_expr);
     ZWANG_HANDLE_CASE(node_kind::expression_statement, expr_stmt);
     ZWANG_HANDLE_CASE(node_kind::variable_declaration, variable_decl);
+    ZWANG_HANDLE_CASE(node_kind::if_expression, if_expr);
     ZWANG_HANDLE_CASE(node_kind::block, block_expr);
     ZWANG_HANDLE_CASE(node_kind::function_declaration, function_decl);
   default:
@@ -232,6 +242,7 @@ using untyped_error_node = error_node<untyped>;
 using untyped_number_lit = number_lit<untyped>;
 using untyped_variable_expr = variable_expr<untyped>;
 using untyped_binary_expr = binary_expr<untyped>;
+using untyped_if_expr = if_expr<untyped>;
 using untyped_expr_stmt = expr_stmt<untyped>;
 using untyped_variable_decl = variable_decl<untyped>;
 using untyped_block_expr = block_expr<untyped>;
@@ -242,6 +253,7 @@ using typed_error_node = error_node<typed>;
 using typed_number_lit = number_lit<typed>;
 using typed_variable_expr = variable_expr<typed>;
 using typed_binary_expr = binary_expr<typed>;
+using typed_if_expr = if_expr<typed>;
 using typed_expr_stmt = expr_stmt<typed>;
 using typed_variable_decl = variable_decl<typed>;
 using typed_block_expr = block_expr<typed>;

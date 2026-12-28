@@ -97,6 +97,38 @@ auto parser::parse_statement() -> ast::untyped_node* {
   return parse_expr_stmt();
 }
 
+[[nodiscard]] auto parser::parse_if() -> ast::untyped_node* {
+  if (!stream_.match(token_kind::if_)) {
+    auto* err = error("expected 'if'");
+    synchronize();
+    return err;
+  }
+
+  source_span loc{stream_.peek(-1).loc};
+
+  // if 2 == 1 {
+  // if \\\\ {
+  // if \\\\ { {
+
+  untyped_node* condition{parse_expression()};
+  untyped_node* then_branch{parse_block()};
+  untyped_node* else_branch{nullptr};
+
+  if (stream_.match(token_kind::else_)) {
+    else_branch = parse_block();
+  }
+
+  loc.end = stream_.peek(-1).loc.end;
+
+  auto* if_ = ast_arena::alloc<untyped_if_expr>();
+  if_->kind = node_kind::if_expression;
+  if_->loc = loc;
+  if_->condition = condition;
+  if_->then_branch = then_branch;
+  if_->else_branch = else_branch;
+  return if_;
+}
+
 [[nodiscard]]
 auto parser::parse_block() -> ast::untyped_node* {
   if (!stream_.match(token_kind::lcurly)) {
@@ -202,10 +234,11 @@ auto parser::parse_expr_stmt() -> ast::untyped_node* {
 [[nodiscard]]
 auto parser::parse_expression(usz precedence) -> untyped_node* {
   static unordered_map<token_kind, pair<usz, usz>> precedences = {
-      {token_kind::plus, {1, 2}},
-      {token_kind::minus, {1, 2}},
-      {token_kind::asterisk, {2, 3}},
-      {token_kind::slash, {2, 3}}};
+      {token_kind::eqeq, {1, 2}},
+      {token_kind::plus, {3, 4}},
+      {token_kind::minus, {3, 4}},
+      {token_kind::asterisk, {5, 6}},
+      {token_kind::slash, {5, 6}}};
 
   untyped_node* lhs = parse_primary();
 
@@ -255,6 +288,10 @@ auto parser::parse_primary() -> untyped_node* {
 
   if (stream_.check(token_kind::lcurly)) {
     return parse_block();
+  }
+
+  if (stream_.check(token_kind::if_)) {
+    return parse_if();
   }
 
   if (stream_.match(token_kind::lparen)) {

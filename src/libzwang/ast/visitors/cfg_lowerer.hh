@@ -57,10 +57,17 @@ private:
   auto lower(typed_block_expr* node) -> ir::value*;
 
   [[nodiscard]]
+  auto lower(typed_if_expr* node) -> ir::value*;
+
+  [[nodiscard]]
   auto lower(typed_variable_decl* node) -> ir::value*;
 
   [[nodiscard]]
   auto lower(typed_function_decl* node) -> ir::value*;
+
+  [[nodiscard]]
+  auto mkalloca(struct type* type, struct symbol** symbol = nullptr)
+      -> ir::value*;
 };
 
 [[nodiscard]]

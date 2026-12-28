@@ -31,7 +31,6 @@ class ir_generator {
 private:
   source_manager* mgr_{};
   u32 file_id_{};
-  usz last_emitted_line_{0};
   u64 counter_{};
   u64 bb_counter_{};
   unordered_map<ir::value*, u64> values_;
@@ -73,6 +72,15 @@ private:
   auto generate(ir::div_instruction* ins) noexcept -> string;
 
   [[nodiscard]]
+  auto generate(ir::icmp_instruction* ins) noexcept -> string;
+
+  [[nodiscard]]
+  auto generate(ir::br_instruction* ins) noexcept -> string;
+
+  [[nodiscard]]
+  auto generate(ir::jmp_instruction* ins) noexcept -> string;
+
+  [[nodiscard]]
   auto generate(ir::ret_instruction* ins) noexcept -> string;
 
   [[nodiscard]]
@@ -98,8 +106,9 @@ private:
     return it->second;
   }
 
-  auto id(ir::basic_block* val) noexcept -> u64 {
-    auto [it, was_inserted] = blocks_.try_emplace(val, bb_counter_);
+  auto bb_id(ir::value* val) noexcept -> u64 {
+    auto [it, was_inserted] =
+        blocks_.try_emplace(static_cast<ir::basic_block*>(val), bb_counter_);
     if (was_inserted) {
       bb_counter_++;
     }

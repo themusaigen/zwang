@@ -34,6 +34,8 @@ private:
   type* label_type_{nullptr};
   type* ptr_type_{nullptr};
   type* int32_type_{nullptr};
+  type* true_type_{nullptr};
+  type* false_type_{nullptr};
 
 public:
   type_table();
@@ -61,6 +63,16 @@ public:
   [[nodiscard]]
   auto int32() -> type* {
     return int32_type_;
+  }
+
+  [[nodiscard]]
+  auto true_ty() -> type* {
+    return true_type_;
+  }
+
+  [[nodiscard]]
+  auto false_ty() -> type* {
+    return false_type_;
   }
 
 private:

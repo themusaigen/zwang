@@ -26,6 +26,10 @@
 using namespace zwang;
 using namespace zwang::ast;
 
+// TODO: separate all this in descent order:
+// (module / program -> functions -> declarations -> statements -> expressions).
+// Current implementation is sucks
+
 [[nodiscard]]
 auto sema::analyze(untyped_node* node) -> typed_node* {
   return visit(node,
@@ -75,13 +79,32 @@ auto sema::accept(ast::untyped_variable_expr* node) -> ast::typed_node* {
 }
 
 [[nodiscard]]
+auto sema::accept(ast::untyped_if_expr* node) -> ast::typed_node* {
+  auto* if_ = hir_arena::alloc<typed_if_expr>();
+  if_->kind = node->kind;
+  if_->loc = node->loc;
+  if_->condition = analyze(node->condition);
+  if_->then_branch = analyze(node->then_branch);
+  if_->type = as_expr(if_->then_branch)->type;
+  if (node->else_branch != nullptr) {
+    if_->else_branch = analyze(node->else_branch);
+  }
+  return if_;
+}
+
+[[nodiscard]]
 auto sema::accept(untyped_binary_expr* node) -> typed_node* {
   auto* binary = hir_arena::alloc<typed_binary_expr>();
   binary->kind = node->kind;
   binary->op = node->op;
   binary->left = analyze(node->left);
   binary->right = analyze(node->right);
-  binary->type = tt_->int32();
+  if (binary->op == operation_kind::eqeq) {
+    binary->type =
+        tt_->false_ty(); // ??? we don't really care true or false it for now.
+  } else {
+    binary->type = tt_->int32();
+  }
   binary->loc = node->loc;
   return binary;
 }

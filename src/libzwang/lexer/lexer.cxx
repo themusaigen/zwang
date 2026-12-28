@@ -47,6 +47,8 @@ auto lexer::next() -> token {
   static unordered_map<string, pair<token_group, token_kind>> keywords{
       {"let", {token_group::keyword, token_kind::let}},
       {"fn", {token_group::keyword, token_kind::fn}},
+      {"if", {token_group::keyword, token_kind::if_}},
+      {"else", {token_group::keyword, token_kind::else_}},
       //
   };
 

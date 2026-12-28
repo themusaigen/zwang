@@ -23,4 +23,4 @@ function_declaration [0..138) main
             number [126..127) 8 i32
         number [130..131) 2 i32
     expression_statement [135..136) undiscarded
-      variable [135..136] x i32
+      variable [135..136) x i32

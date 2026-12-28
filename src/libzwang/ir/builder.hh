@@ -89,6 +89,9 @@ public:
   auto sub(value* lhs, value* rhs) -> value*;
   auto mul(value* lhs, value* rhs) -> value*;
   auto div(value* lhs, value* rhs) -> value*;
+  auto icmp(icmp_predicate pred, value* lhs, value* rhs) -> value*;
+  auto br(value* cond, value* then_br, value* else_br) -> value*;
+  auto jmp(value* block) -> value*;
   auto ret(value* val = nullptr) -> value*;
 
 private:

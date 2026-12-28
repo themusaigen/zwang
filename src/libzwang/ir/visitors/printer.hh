@@ -61,6 +61,15 @@ private:
   auto print(div_instruction* ins) noexcept -> string;
 
   [[nodiscard]]
+  auto print(icmp_instruction* ins) noexcept -> string;
+
+  [[nodiscard]]
+  auto print(br_instruction* ins) noexcept -> string;
+
+  [[nodiscard]]
+  auto print(jmp_instruction* ins) noexcept -> string;
+
+  [[nodiscard]]
   auto print(ret_instruction* ins) noexcept -> string;
 
   [[nodiscard]]
@@ -80,8 +89,9 @@ private:
     return it->second;
   }
 
-  auto id(basic_block* val) noexcept -> u64 {
-    auto [it, was_inserted] = blocks_.try_emplace(val, bb_counter_);
+  auto bb_id(value* val) noexcept -> u64 {
+    auto [it, was_inserted] =
+        blocks_.try_emplace(static_cast<basic_block*>(val), bb_counter_);
     if (was_inserted) {
       bb_counter_++;
     }

@@ -98,6 +98,29 @@ auto printer::print(div_instruction* ins) noexcept -> string {
 }
 
 [[nodiscard]]
+auto printer::print(icmp_instruction* ins) noexcept -> string {
+  return fmt::format("  {} = icmp {} {} {}, {}",
+                     lookup(ins),
+                     to_string(ins->pred),
+                     to_string(ins->type),
+                     lookup(ins->operand(0)),
+                     lookup(ins->operand(1)));
+}
+
+[[nodiscard]]
+auto printer::print(br_instruction* ins) noexcept -> string {
+  return fmt::format("  br {}, bb{}, bb{}",
+                     lookup(ins->operand(0)),
+                     bb_id(ins->operand(1)),
+                     bb_id(ins->operand(2)));
+}
+
+[[nodiscard]]
+auto printer::print(jmp_instruction* ins) noexcept -> string {
+  return fmt::format("  jmp bb{}", bb_id(ins->operand(0)));
+}
+
+[[nodiscard]]
 auto printer::print(ret_instruction* ins) noexcept -> string {
   if (ins->operands.empty()) {
     return fmt::format("  ret");
@@ -110,7 +133,7 @@ auto printer::print(ret_instruction* ins) noexcept -> string {
 [[nodiscard]]
 auto printer::print(basic_block* block) noexcept -> string {
   string output;
-  output += fmt::format("bb{}:\n", id(block));
+  output += fmt::format("bb{}:\n", bb_id(block));
 
   for (auto* ins : block->instructions()) {
     output += print(ins) + '\n';
@@ -128,7 +151,7 @@ auto printer::print(function* fn) noexcept -> string {
   output += fmt::format("define i32 @{}() {{\n", fn->sym()->name);
 
   for (auto* block : fn->blocks()) {
-    id(block);
+    bb_id(block);
   }
 
   for (auto* block : fn->blocks()) {

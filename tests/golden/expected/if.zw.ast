@@ -1,0 +1,45 @@
+function_declaration [0..209) main [3..7)
+  block [10..209)
+    variable_declaration [14..24) x [18..19)
+      number [22..23) "3"
+    variable_declaration [27..74) y [31..32)
+      if_expression [35..73)
+        binary [38..44) equals
+          variable [38..39] x
+          number [43..44) "4"
+        block [45..56)
+          expression_statement [51..52) undiscarded
+            number [51..52) "4"
+        block [62..73)
+          expression_statement [68..69) undiscarded
+            number [68..69) "5"
+    variable_declaration [77..165) z [81..82)
+      block [85..164)
+        variable_declaration [91..154) z [95..96)
+          if_expression [99..153)
+            binary [102..108) equals
+              variable [102..103] y
+              number [107..108) "5"
+            block [109..128)
+              expression_statement [117..122) undiscarded
+                binary [117..122) add
+                  variable [117..118] y
+                  number [121..122) "1"
+            block [134..153)
+              expression_statement [142..147) undiscarded
+                binary [142..147) add
+                  variable [142..143] x
+                  number [146..147) "1"
+        expression_statement [159..160) undiscarded
+          variable [159..160] z
+    expression_statement [169..207) undiscarded
+      if_expression [169..207)
+        binary [172..178) equals
+          variable [172..173] x
+          variable [177..178] y
+        block [179..190)
+          expression_statement [185..186) undiscarded
+            number [185..186) "0"
+        block [196..207)
+          expression_statement [202..203) undiscarded
+            number [202..203) "1"

@@ -13,6 +13,6 @@ function_declaration [0..76) main
                     number [48..49) 2 i32
                   number [52..53) 2 i32
         expression_statement [63..64) undiscarded
-          variable [63..64] y i32
+          variable [63..64) y i32
     expression_statement [73..74) undiscarded
-      variable [73..74] x i32
+      variable [73..74) x i32

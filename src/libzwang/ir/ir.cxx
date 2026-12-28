@@ -171,3 +171,54 @@ void function::erase(basic_block* block) {
 
   remove(block);
 }
+
+auto ir::to_string(icmp_predicate pred) noexcept -> string_view {
+  switch (pred) {
+  case icmp_predicate::eq:
+    return "eq";
+  case icmp_predicate::ne:
+    return "ne";
+  case icmp_predicate::slt:
+    return "slt";
+  case icmp_predicate::sle:
+    return "sle";
+  case icmp_predicate::sgt:
+    return "sgt";
+  case icmp_predicate::sge:
+    return "sge";
+  case icmp_predicate::ult:
+    return "ult";
+  case icmp_predicate::ule:
+    return "ule";
+  case icmp_predicate::ugt:
+    return "ugt";
+  case icmp_predicate::uge:
+    return "uge";
+  }
+}
+
+[[nodiscard]]
+auto ir::to_operator(icmp_predicate pred) noexcept -> string_view {
+  switch (pred) {
+  case icmp_predicate::eq:
+    return "==";
+  case icmp_predicate::ne:
+    return "!=";
+  case icmp_predicate::slt:
+    return "<";
+  case icmp_predicate::sle:
+    return "<=";
+  case icmp_predicate::sgt:
+    return ">";
+  case icmp_predicate::sge:
+    return ">=";
+  case icmp_predicate::ult:
+    return "<";
+  case icmp_predicate::ule:
+    return "<=";
+  case icmp_predicate::ugt:
+    return ">";
+  case icmp_predicate::uge:
+    return ">=";
+  }
+}

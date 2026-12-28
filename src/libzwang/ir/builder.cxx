@@ -90,6 +90,20 @@ auto builder::div(value* lhs, value* rhs) -> value* {
   return emit(value_kind::div, lhs->type, {lhs, rhs});
 }
 
+auto builder::icmp(icmp_predicate pred, value* lhs, value* rhs) -> value* {
+  auto* ins = emit<icmp_instruction>(value_kind::icmp, lhs->type, {lhs, rhs});
+  ins->pred = pred;
+  return ins;
+}
+
+auto builder::br(value* cond, value* then_br, value* else_br) -> value* {
+  return emit(value_kind::br, tt_->unit(), {cond, then_br, else_br});
+}
+
+auto builder::jmp(value* block) -> value* {
+  return emit(value_kind::jmp, tt_->unit(), {block});
+}
+
 auto builder::ret(value* val) -> value* {
   if (val != nullptr) {
     return emit(value_kind::ret, tt_->unit(), {val});

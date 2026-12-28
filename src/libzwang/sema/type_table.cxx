@@ -28,7 +28,9 @@ type_table::type_table()
     , unit_type_(new_type())
     , label_type_(new_type())
     , ptr_type_(new_type())
-    , int32_type_(new_type()) {
+    , int32_type_(new_type())
+    , true_type_(new_type())
+    , false_type_(new_type()) {
   error_type_->info = type::error{};
   unit_type_->info = type::unit{};
   label_type_->info = type::label{};
@@ -37,6 +39,14 @@ type_table::type_table()
   int32_type_->info = type::integer{.bits = 32, .is_signed = true};
   int32_type_->size = 4;
   int32_type_->alignment = 4;
+
+  true_type_->info = type::boolean{.value = true};
+  true_type_->size = 1;
+  true_type_->alignment = 1;
+
+  false_type_->info = type::boolean{.value = false};
+  false_type_->size = 1;
+  false_type_->alignment = 1;
 }
 
 [[nodiscard]]

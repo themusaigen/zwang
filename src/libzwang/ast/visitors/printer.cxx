@@ -78,12 +78,57 @@ auto printer::accept(untyped_variable_expr* node) -> string {
 
 [[nodiscard]]
 auto printer::accept(typed_variable_expr* node) -> string {
-  return format("{} [{}..{}] {} {}",
+  return format("{} [{}..{}) {} {}",
                 to_string(node->kind),
                 node->loc.start,
                 node->loc.end,
                 node->symbol->name,
                 to_string(node->symbol->type));
+}
+
+[[nodiscard]]
+auto printer::accept(untyped_if_expr* node) -> string {
+  string output;
+
+  output += format(
+      "{} [{}..{})\n", to_string(node->kind), node->loc.start, node->loc.end);
+
+  push_indent();
+  {
+    output += print(node->condition) + '\n';
+    output += print(node->then_branch);
+
+    if (node->else_branch != nullptr) {
+      output += '\n';
+      output += print(node->else_branch);
+    }
+  }
+  pop_indent();
+  return output;
+}
+
+[[nodiscard]]
+auto printer::accept(typed_if_expr* node) -> string {
+  string output;
+
+  output += format("{} [{}..{}) {}\n",
+                   to_string(node->kind),
+                   node->loc.start,
+                   node->loc.end,
+                   to_string(node->type));
+
+  push_indent();
+  {
+    output += print(node->condition) + '\n';
+    output += print(node->then_branch);
+
+    if (node->else_branch != nullptr) {
+      output += '\n';
+      output += print(node->else_branch);
+    }
+  }
+  pop_indent();
+  return output;
 }
 
 [[nodiscard]]

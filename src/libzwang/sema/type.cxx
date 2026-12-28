@@ -36,6 +36,8 @@ auto zwang::to_string(const type* type) -> string {
     return "label";
   case type_kind::ptr:
     return "ptr";
+  case type_kind::boolean:
+    return "bool";
   case type_kind::integer:
     return fmt::format(
         "{}{}", type->as_int()->is_signed ? 'i' : 'u', type->as_int()->bits);

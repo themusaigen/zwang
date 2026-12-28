@@ -36,6 +36,8 @@ auto ast::to_string(operation_kind kind) -> string_view {
     return "mul";
   case operation_kind::div:
     return "div";
+  case operation_kind::eqeq:
+    return "equals";
   default:
     UNREACHABLE("to_string(operation_kind)");
   }
@@ -52,6 +54,8 @@ auto ast::to_operator(operation_kind kind) -> string_view {
     return "*";
   case operation_kind::div:
     return "/";
+  case operation_kind::eqeq:
+    return "==";
   default:
     UNREACHABLE("to_operator(operation_kind)");
   }
@@ -68,6 +72,8 @@ auto ast::to_operation_kind(token_kind kind) -> operation_kind {
     return operation_kind::mul;
   case token_kind::slash:
     return operation_kind::div;
+  case token_kind::eqeq:
+    return operation_kind::eqeq;
   default:
     UNREACHABLE("to_operation_kind(token_kind)");
   }
