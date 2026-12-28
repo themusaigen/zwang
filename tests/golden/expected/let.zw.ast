@@ -1,6 +1,0 @@
-function_declaration [0..40) main [3..7)
-  block [10..40)
-    variable_declaration [14..29) result [18..24)
-      number [27..28) "2"
-    expression_statement [32..38) undiscarded
-      variable [32..38] result

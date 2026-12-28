@@ -1,0 +1,25 @@
+function_declaration [14..142) main
+  block [24..142) i32
+    variable_declaration [28..39) x i32
+      number [36..38) 10 i32
+    variable_declaration [42..130) res i32
+      block [52..129) i32
+        variable_declaration [58..69) x i32
+          number [66..68) 20 i32
+        expression_statement [74..125) undiscarded
+          if_expression [74..125) i32
+            binary [77..84) equals bool
+              variable [77..78) x i32
+              number [82..84) 20 i32
+            block [85..104) i32
+              expression_statement [93..98) undiscarded
+                binary [93..98) add i32
+                  variable [93..94) x i32
+                  number [97..98) 5 i32
+            block [110..125) i32
+              expression_statement [118..119) undiscarded
+                number [118..119) 0 i32
+    expression_statement [133..140) undiscarded
+      binary [133..140) add i32
+        variable [133..134) x i32
+        variable [137..140) res i32

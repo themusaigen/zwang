@@ -61,6 +61,7 @@ struct configuration {
   bool emit_c{false};
   bool emit_errors{false};
   bool skip_compilation{false};
+  string stop_after;
 };
 
 void print_help() {
@@ -113,7 +114,7 @@ auto main(int argc, char** argv) -> int {
   // Configure the compiler.
   configuration config{};
   while (argc > 0) {
-    string arg{argv[0]};
+    string_view arg{argv[0]};
 
     if (arg == "-h" || arg == "--help") {
       print_help();
@@ -134,6 +135,11 @@ auto main(int argc, char** argv) -> int {
       config.emit_ir = true;
     } else if (arg == "-skip-compilation") {
       config.skip_compilation = true;
+    } else if (arg == "-stop-after") {
+      ++argv;
+      --argc;
+
+      config.stop_after = argv[0];
     } else {
       break;
     }
@@ -166,32 +172,6 @@ auto main(int argc, char** argv) -> int {
     return 1;
   }
 
-  bool has_errors{false};
-  auto emit_errors = [&config, &abs_path, &diags](
-                         const string& ext, bool emit_stderr = true) -> bool {
-    if (config.emit_errors) {
-      path out_path{abs_path};
-      out_path += ext;
-
-      std::ofstream file(out_path);
-      if (file.is_open()) {
-        diags.emit(stream_emitter{file});
-        file.close();
-      } else {
-        cli::error("failed to open '{}'",
-                   as_relative(out_path).generic_string());
-        return false;
-      }
-    } else {
-      if (emit_stderr) {
-        diags.emit(stream_emitter{});
-        return false;
-      }
-    }
-
-    return true;
-  };
-
   /* Lexing. */
   vector<token> tokens = lex(
       manager.content(file_id), [file_id, &diags](lexer::error error) -> void {
@@ -205,11 +185,12 @@ auto main(int argc, char** argv) -> int {
 
   /* Lexical errors. */
   if (diags.has_errors()) {
-    has_errors = true;
+    diags.emit(stream_emitter{});
+    return 1;
+  }
 
-    if (!emit_errors(".tokens.errors")) {
-      return 1;
-    }
+  if (config.stop_after == "lexer") {
+    return 0;
   }
 
   /* Parsing. */
@@ -225,11 +206,12 @@ auto main(int argc, char** argv) -> int {
 
   /* Syntax errors. */
   if (diags.has_errors()) {
-    has_errors = true;
+    diags.emit(stream_emitter{});
+    return 1;
+  }
 
-    if (!emit_errors(".ast.errors", false)) {
-      return 1;
-    }
+  if (config.stop_after == "parser") {
+    return 0;
   }
 
   /* Semantic analysis. */
@@ -248,11 +230,12 @@ auto main(int argc, char** argv) -> int {
 
   /* Semantic errors. */
   if (diags.has_errors()) {
-    has_errors = true;
+    diags.emit(stream_emitter{});
+    return 1;
+  }
 
-    if (!emit_errors(".hir.errors")) {
-      return 1;
-    }
+  if (config.stop_after == "sema") {
+    return 0;
   }
 
   /* Control Flow Graph. */
@@ -262,19 +245,23 @@ auto main(int argc, char** argv) -> int {
     file::write(auto(abs_path).concat(".ir"), to_string(cfg));
   }
 
+  if (diags.has_errors()) {
+    diags.emit(stream_emitter{});
+    return 1;
+  }
+
+  if (config.stop_after == "cfg") {
+    return 0;
+  }
+
   /* C codegen. */
-  string c_code = has_errors ? "// No C code due to errors"
-                             : c::generate(&manager, file_id, cfg);
+  string c_code = c::generate(&manager, file_id, cfg);
 
   if (config.emit_c) {
     file::write(auto(abs_path).concat(".c"), c_code);
   }
 
-  if (has_errors) {
-    return 1;
-  }
-
-  if (config.skip_compilation) {
+  if (config.stop_after == "codegen") {
     return 0;
   }
 

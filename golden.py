@@ -2,17 +2,27 @@
 import argparse
 import platform
 import os
+import sys
 import difflib
 import subprocess
 import shutil
 from dataclasses import dataclass
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+stages = {
+    "tokens": "lexer",
+    "ast": "parser",
+    "hir": "sema",
+    "ir": "cfg",
+    "c": "codegen"
+}
 
 @dataclass
 class Test:
   name: str
   path: Path
+  short_path: Path
+  flags: list[str]
 
 def collect_tests(root: Path):
   tests = []
@@ -21,78 +31,122 @@ def collect_tests(root: Path):
     if not case.is_file():
       continue
 
-    tests.append(Test(name = case.name, path = case))
+    tests.append(Test(name = case.name, path = case, short_path = case.relative_to(root), flags = []))
+
+  for test in tests:
+    with open(test.path, "r", encoding="utf-8") as file:
+      line = file.readline()
+      if "// check:" in line:
+        test.flags = [flag.strip() for flag in line.split(":", 1)[1].strip().split(",") if flag.strip()]
 
   return tests
 
-def verify_tests(tests: list[Test], root: Path):
-  has_missings = False
-  for test in tests:
-    base_path = root / test.name
-    for ext in [".tokens", ".ast", ".hir", ".ir", ".c"]:
-      expected_path = base_path.with_suffix(".zw" + ext)
-
-      if not os.path.exists(expected_path):
-        print(f"error: missing '{ext}' file for '{test.name}' test.")
-        has_missings = True
-
-  if has_missings:
-    print("note: try run with '--update' to generate expected files.")
-
-  return not has_missings
-
-def update_or_check_tests(tests: list[Test], compiler: Path, root: Path, check: boolean):
-  cases_path = root.parent / "cases"
+def update_or_check_tests(tests: list[Test], root: Path, compiler: Path, check: bool):
+  has_missing = False
 
   if check:
     failed = 0
     passed = 0
 
   for test in tests:
-    base_path = root / test.name
+    base_path = root / test.short_path
 
-    subprocess.run([str(compiler), "-emit-tokens", "-emit-ast", "-emit-hir", "-emit-c", "-emit-ir", "-emit-errors", "-skip-compilation", test.path],
-                   cwd=root,
-                   encoding="utf-8")
-
-    for ext in [".tokens", ".tokens.errors", ".ast",  ".ast.errors", ".hir", ".hir.errors", ".ir", ".c"]:
-      actual_path = test.path.with_suffix(".zw" + ext)
-      if not os.path.exists(actual_path):
+    for flag in test.flags:
+      if flag != "errors" and flag not in stages:
+        print(f"error: unknown flag '{flag}' in '{test.short_path}'", file=sys.stderr)
+        if check:
+          failed += 1
         continue
 
-      expected_path = base_path.with_suffix(".zw" + ext)
+      if flag == "errors":
+        result = subprocess.run([str(compiler), "-emit-" + flag, test.path],
+                       cwd=root,
+                       capture_output=True,
+                       encoding="utf-8")
+      else:
+        result = subprocess.run([str(compiler), "-emit-" + flag, "-stop-after", stages[flag], test.path],
+                       cwd=root,
+                       capture_output=True,
+                       encoding="utf-8")
+
+      actual_path = test.path.with_suffix(".zw." + flag)
+      expected_path = base_path.with_suffix(".zw." + flag)
 
       if not check:
-        golden_file_name = test.name + ext
-        print(f"info: generated '{golden_file_name}' golden file for '{test.name}' test.")
+        expected_path.parent.mkdir(parents=True, exist_ok=True)
 
-        shutil.move(actual_path, expected_path)
+      check_this_file = False
+      read_from_stderr = False
+      if result.returncode != 0:
+        if flag == "errors":
+          if not check:
+            with open(expected_path, "w", encoding="utf-8") as file:
+              file.write(result.stderr)
+
+            print(f"updated: {test.short_path} ({flag})")
+          else:
+            read_from_stderr = True
+            check_this_file = True
+        else:
+          print(f"error: {test.short_path} ({flag}) crashed with exit code {result.returncode}:", file=sys.stderr)
+          print(result.stderr)
+
+          if check:
+            failed += 1
+
+          actual_path.unlink(missing_ok=True)
       else:
-        actual = actual_path.read_text(encoding="utf-8")
-        expected = expected_path.read_text(encoding="utf-8")
+        if flag == "errors":
+          print(f"error: succesfully compiled, but expected to fail in test '{test.short_path}'", file=sys.stderr)
+          if check:
+            failed += 1
+        elif not check:
+          shutil.move(actual_path, expected_path)
+          print(f"updated: {test.short_path} ({flag})")
+        else:
+          check_this_file = True
+
+      if check_this_file:
+        if read_from_stderr:
+          actual = result.stderr
+        else:
+          actual = actual_path.read_text(encoding="utf-8")
+
+        if os.path.exists(expected_path):
+          expected = expected_path.read_text(encoding="utf-8")
+        else:
+          print(f"error: missing '{test.short_path}.{flag}' file.", file=sys.stderr)
+          has_missing = True
+          failed += 1
+          if not read_from_stderr:
+            actual_path.unlink(missing_ok=True)
+          continue
 
         if actual != expected:
           failed += 1
+          print(f"fail: {test.short_path} ({flag})")
           diff = "".join(
               difflib.unified_diff(
                 expected.splitlines(keepends=True),
                 actual.splitlines(keepends=True),
-                fromfile=f"expected/{test.name}",
-                tofile=f"actual/{test.name}"
+                fromfile=f"expected/{test.short_path}.{flag}",
+                tofile=f"actual/{test.short_path}.{flag}"
               )
             )
           print(diff)
         else:
           passed += 1
 
-        os.remove(actual_path)
+        if not read_from_stderr:
+            actual_path.unlink(missing_ok=True)
+
+  if has_missing:
+    print("note: run with --update to generate expected files.")
 
   if check:
     return (passed, failed)
 
 def main():
-  # TODO: better test model and other shit
-
   parser = argparse.ArgumentParser()
   parser.add_argument("--compiler", type=Path, default=Path("bin/zwangc.exe" if platform.system() == "Windows" else "bin/zwangc"))
   parser.add_argument("--tests-dir", type=Path, default=Path("tests/golden"))
@@ -102,18 +156,27 @@ def main():
   root_dir = args.tests_dir.resolve()
   compiler = args.compiler.resolve()
 
+  if not compiler.is_file():
+    print(f"error: compiler not found at '{compiler}'", file=sys.stderr)
+    sys.exit(1)
+
   cases = collect_tests(root_dir / "cases")
 
+  if not cases:
+    print(f"warning: no test cases found in '{root_dir / 'cases'}'", file=sys.stderr)
+    sys.exit(0)
+
   if args.update:
-    update_or_check_tests(cases, compiler, root_dir / "expected", check=False)
+    print(f"[golden]: updating expected files using {compiler.name}...")
+    update_or_check_tests(cases, root_dir / "expected", compiler, check=False)
     return
 
-  if not verify_tests(cases, root_dir / "expected"):
-    return
-
-  passed, failed = update_or_check_tests(cases, compiler, root_dir / "expected", check=True)
+  passed, failed = update_or_check_tests(cases, root_dir / "expected", compiler, check=True)
 
   print(f"[golden]: {passed + failed} tests | {passed} passed | {failed} failed")
+
+  if failed > 0:
+    sys.exit(1)
 
 if __name__ == "__main__":
   main()

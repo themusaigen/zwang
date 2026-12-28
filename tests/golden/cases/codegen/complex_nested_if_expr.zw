@@ -1,0 +1,15 @@
+// check: ir, c
+fn main() {
+  let restrict = 4;
+  let int = 2;
+  let v0 = if restrict / int == 2 {
+    if int == 2 {
+      100
+    } else {
+      200
+    }
+  } else {
+    300
+  };
+  v0
+}

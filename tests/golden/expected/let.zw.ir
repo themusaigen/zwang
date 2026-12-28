@@ -1,7 +1,0 @@
-define i32 @main() {
-bb0:
-  %result = alloca i32
-  store i32 2, ptr %result
-  %0 = load i32, ptr %result
-  ret i32 %0
-}

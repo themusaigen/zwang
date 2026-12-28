@@ -1,0 +1,6 @@
+[18..28) identifier "identifier"
+[29..40) identifier "_identifier"
+[41..57) identifier "identifier_12312"
+[58..61) identifier "i32"
+[62..65) identifier "u32"
+[66..66) <EOF> ""

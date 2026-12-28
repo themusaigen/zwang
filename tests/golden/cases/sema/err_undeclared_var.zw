@@ -1,0 +1,7 @@
+// check: errors
+fn main() {
+  {
+    let secret = 123;
+  };
+  secret
+}

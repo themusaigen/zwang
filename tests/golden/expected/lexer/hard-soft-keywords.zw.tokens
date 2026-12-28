@@ -1,0 +1,5 @@
+[18..21) keyword::let "let"
+[22..24) keyword::fn "fn"
+[25..27) keyword::if "if"
+[28..32) keyword::else "else"
+[33..33) <EOF> ""

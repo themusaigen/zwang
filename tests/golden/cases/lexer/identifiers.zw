@@ -1,0 +1,7 @@
+// check: tokens
+
+identifier
+_identifier
+identifier_12312
+i32
+u32

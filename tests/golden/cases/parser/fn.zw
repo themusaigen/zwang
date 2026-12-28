@@ -1,0 +1,5 @@
+// check: ast
+
+fn main() {
+  0
+}

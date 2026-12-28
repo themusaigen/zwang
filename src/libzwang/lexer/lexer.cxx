@@ -67,6 +67,16 @@ auto lexer::next() -> token {
       continue;
     }
 
+    if (ch == '/' && stream_.peek(1) == '/') {
+      stream_.advance(2);
+
+      while (!stream_.eof() && stream_.peek() != '\n') {
+        stream_.advance();
+      }
+
+      continue;
+    }
+
     break;
   }
 

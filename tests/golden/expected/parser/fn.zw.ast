@@ -1,0 +1,4 @@
+function_declaration [15..32) main [18..22)
+  block [25..32)
+    expression_statement [29..30) undiscarded
+      number [29..30) "0"

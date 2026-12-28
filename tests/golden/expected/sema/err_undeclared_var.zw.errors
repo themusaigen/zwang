@@ -1,0 +1,1 @@
+../cases/sema/err_undeclared_var.zw:6:3: error: use of undeclared identifier 'secret'

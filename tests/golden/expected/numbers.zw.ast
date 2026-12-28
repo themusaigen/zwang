@@ -1,4 +1,0 @@
-function_declaration [0..24) main [3..7)
-  block [10..24)
-    expression_statement [12..22) undiscarded
-      number [12..22) "1234567890"
