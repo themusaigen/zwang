@@ -31,9 +31,7 @@ struct type {
   struct unit {};
   struct label {};
   struct ptr {};
-  struct boolean {
-    bool value{};
-  };
+  struct boolean {};
   struct integer {
     u8 bits{0};
     bool is_signed{false};

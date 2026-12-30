@@ -271,9 +271,7 @@ class module {};
 inline auto is_terminator(value_kind kind) noexcept -> bool {
   switch (kind) {
   case value_kind::ret:
-  [[fallthrough]]
   case value_kind::br:
-  [[fallthrough]]
   case value_kind::jmp:
     return true;
   default:

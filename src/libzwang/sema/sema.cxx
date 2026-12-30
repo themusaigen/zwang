@@ -100,8 +100,7 @@ auto sema::accept(untyped_binary_expr* node) -> typed_node* {
   binary->left = analyze(node->left);
   binary->right = analyze(node->right);
   if (binary->op == operation_kind::eqeq) {
-    binary->type =
-        tt_->false_ty(); // ??? we don't really care true or false it for now.
+    binary->type = tt_->boolean();
   } else {
     binary->type = tt_->int32();
   }

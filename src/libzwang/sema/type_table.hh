@@ -33,9 +33,8 @@ private:
   type* unit_type_{nullptr};
   type* label_type_{nullptr};
   type* ptr_type_{nullptr};
+  type* bool_type_{nullptr};
   type* int32_type_{nullptr};
-  type* true_type_{nullptr};
-  type* false_type_{nullptr};
 
 public:
   type_table();
@@ -66,13 +65,8 @@ public:
   }
 
   [[nodiscard]]
-  auto true_ty() -> type* {
-    return true_type_;
-  }
-
-  [[nodiscard]]
-  auto false_ty() -> type* {
-    return false_type_;
+  auto boolean() -> type* {
+    return bool_type_;
   }
 
 private:

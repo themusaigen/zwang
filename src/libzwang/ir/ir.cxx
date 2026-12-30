@@ -194,6 +194,8 @@ auto ir::to_string(icmp_predicate pred) noexcept -> string_view {
     return "ugt";
   case icmp_predicate::uge:
     return "uge";
+  default:
+    UNREACHABLE("to_string(icmp_predicate)");
   }
 }
 
@@ -220,5 +222,7 @@ auto ir::to_operator(icmp_predicate pred) noexcept -> string_view {
     return ">";
   case icmp_predicate::uge:
     return ">=";
+  default:
+    UNREACHABLE("to_operator(icmp_predicate)");
   }
 }
