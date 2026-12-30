@@ -1,0 +1,4 @@
+../cases/sema/err_block.zw:4:11: error: expected a value, but block is empty (evaluates to unit)
+../cases/sema/err_block.zw:5:15: error: expected expression of non-unit type, but block is empty
+../cases/sema/err_block.zw:6:13: error: expected a value, but block evaluates to unit
+../cases/sema/err_block.zw:6:11: error: expected a value, found unit

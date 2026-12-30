@@ -1,0 +1,7 @@
+// check: errors
+
+fn main() {
+  let a = {};
+  let b = 1 + {};
+  let c = { let d = 0; };
+}

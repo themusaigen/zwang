@@ -1,0 +1,7 @@
+// check: errors
+
+// if always expects boolean
+
+fn main() {
+  if 1 {}
+}

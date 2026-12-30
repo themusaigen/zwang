@@ -44,5 +44,10 @@ public:
 
   [[nodiscard]]
   auto insert(symbol sym) -> symbol*;
+
+  [[nodiscard]]
+  auto depth() const noexcept -> u32 {
+    return depth_;
+  }
 };
 } // namespace zwang

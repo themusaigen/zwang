@@ -1,0 +1,5 @@
+../cases/sema/err_binary.zw:5:15: error: if expression without an else branch does not return a value on all execution paths
+../cases/sema/err_binary.zw:6:38: error: type mismatch
+../cases/sema/err_binary.zw:8:15: error: type mismatch
+../cases/sema/err_binary.zw:9:19: error: type mismatch
+../cases/sema/err_binary.zw:11:7: error: expected expression of non-unit type, but block is empty

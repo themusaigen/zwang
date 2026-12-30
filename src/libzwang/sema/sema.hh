@@ -21,12 +21,15 @@
 
 #include <core/types/function.hh>
 #include <core/types/string.hh>
-#include <memory/hir_arena.hh>
-#include <sema/symbol_table.hh>
-#include <sema/type_table.hh>
+#include <core/types/vector.hh>
+
 #include <source/span.hh>
 
 #include <ast/ast.hh>
+
+#include <sema/symbol_table.hh>
+#include <sema/type_expect.hh>
+#include <sema/type_table.hh>
 
 namespace zwang {
 class sema {
@@ -39,47 +42,77 @@ public:
   using reporter_type = function<void(diagnostic)>;
 
 private:
-  symbol_table* st_{nullptr};
-  type_table* tt_{nullptr};
+  struct scope_guard {
+    symbol_table* st{nullptr};
+
+    scope_guard(symbol_table* table)
+        : st(table) {
+      if (st != nullptr) {
+        st->enter_scope();
+      }
+    }
+    ~scope_guard() {
+      if (st != nullptr) {
+        st->exit_scope();
+      }
+    }
+  };
+
   reporter_type reporter_{nullptr};
   vector<ast::typed_node*> scratch_buffer_;
+  symbol_table* st_{nullptr};
+  type_table* tt_{nullptr};
 
 public:
   sema(symbol_table* st, type_table* tt, reporter_type reporter = nullptr)
-      : st_(st)
-      , tt_(tt)
-      , reporter_(std::move(reporter)) {}
+      : reporter_(std::move(reporter))
+      , st_(st)
+      , tt_(tt) {}
 
   [[nodiscard]]
   auto analyze(ast::untyped_node* node) -> ast::typed_node*;
 
 private:
   [[nodiscard]]
-  auto accept(ast::untyped_error_node* node) -> ast::typed_node*;
+  auto analyze_declaration(ast::untyped_node* node) -> ast::typed_node*;
 
   [[nodiscard]]
-  auto accept(ast::untyped_number_lit* node) -> ast::typed_node*;
+  auto analyze_function(ast::untyped_function_decl* node) -> ast::typed_node*;
 
   [[nodiscard]]
-  auto accept(ast::untyped_variable_expr* node) -> ast::typed_node*;
+  auto analyze_statement(ast::untyped_node* node) -> ast::typed_node*;
 
   [[nodiscard]]
-  auto accept(ast::untyped_binary_expr* node) -> ast::typed_node*;
+  auto analyze_let(ast::untyped_variable_decl* node) -> ast::typed_node*;
 
   [[nodiscard]]
-  auto accept(ast::untyped_expr_stmt* node) -> ast::typed_node*;
+  auto analyze_if(ast::untyped_if_expr* node, type_expect expected)
+      -> ast::typed_node*;
 
   [[nodiscard]]
-  auto accept(ast::untyped_variable_decl* node) -> ast::typed_node*;
+  auto analyze_expr_stmt(ast::untyped_expr_stmt* node) -> ast::typed_node*;
 
   [[nodiscard]]
-  auto accept(ast::untyped_if_expr* node) -> ast::typed_node*;
+  auto analyze_block(ast::untyped_block_expr* node, type_expect expected)
+      -> ast::typed_node*;
 
   [[nodiscard]]
-  auto accept(ast::untyped_block_expr* node) -> ast::typed_node*;
+  auto analyze_expression(ast::untyped_node* node, type_expect expected)
+      -> ast::typed_node*;
 
   [[nodiscard]]
-  auto accept(ast::untyped_function_decl* node) -> ast::typed_node*;
+  auto analyze_binary(ast::untyped_binary_expr* node, type_expect expected)
+      -> ast::typed_node*;
+
+  [[nodiscard]]
+  auto analyze_variable(ast::untyped_variable_expr* node) -> ast::typed_node*;
+
+  [[nodiscard]]
+  auto analyze_number(ast::untyped_number_lit* node) -> ast::typed_node*;
+
+  [[nodiscard]]
+  auto check_expectation(ast::typed_node* expr, type_expect expected)
+      -> ast::typed_node*;
 
   [[nodiscard]]
   auto error(string message, source_span loc) -> ast::typed_node*;
@@ -91,8 +124,11 @@ private:
 };
 
 [[nodiscard]]
-auto analyze(ast::untyped_node* node,
-             symbol_table* st,
-             type_table* tt,
-             sema::reporter_type reporter = nullptr) -> ast::typed_node*;
+inline auto analyze(ast::untyped_node* node,
+                    symbol_table* st,
+                    type_table* tt,
+                    sema::reporter_type reporter = nullptr)
+    -> ast::typed_node* {
+  return sema{st, tt, std::move(reporter)}.analyze(node);
+}
 } // namespace zwang
